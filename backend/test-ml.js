@@ -15,7 +15,7 @@ console.log('   VERA ML PIPELINE & ONLINE LEARNING TEST');
 console.log('====================================================\n');
 
 const status = getMlModelStatus();
-assert.ok(status.datasetStats.totalSamples >= 360, 'Dataset has >= 360 samples');
+assert.ok(status.datasetStats.totalSamples >= 3000, 'Dataset has >= 3000 samples (1000 scenarios)');
 assert.ok(status.evaluation.test.classification.accuracy >= 0.75, 'Test accuracy >= 75%');
 assert.ok(status.evaluation.test.regression.r2 >= 0.85, 'Outcome regressor R2 >= 0.85');
 console.log(`✓ Model Status OK (${status.selectedClassifier}, Test Accuracy=${status.evaluation.test.classification.accuracy}, R2=${status.evaluation.test.regression.r2})`);
@@ -60,7 +60,7 @@ const retrainRes = trainWithNewExamples([
   }
 ]);
 assert.equal(retrainRes.addedRecords, 2, 'Added 2 new alternative records from example');
-assert.ok(retrainRes.status.datasetStats.totalSamples >= 362, 'Total dataset grew after learning');
+assert.ok(retrainRes.status.datasetStats.totalSamples >= 3002, 'Total dataset grew after learning');
 console.log(`✓ Online Learning OK (Total samples now: ${retrainRes.status.datasetStats.totalSamples})`);
 
 console.log('\n====================================================');

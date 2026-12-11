@@ -264,7 +264,7 @@ function round4(v) {
  * Generates dataset (plus optional custom examples), splits by scenario,
  * scales strictly on train, compares models, selects winner, and returns artifact.
  */
-export function runTrainingPipeline({ numScenarios = 120, extraRecords = [] } = {}) {
+export function runTrainingPipeline({ numScenarios = 1000, extraRecords = [] } = {}) {
   const baseRecords = generateTrainingDataset(numScenarios, 2026);
   const allRecords = [...baseRecords, ...extraRecords];
 
