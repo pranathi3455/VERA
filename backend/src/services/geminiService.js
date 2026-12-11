@@ -1002,8 +1002,12 @@ function detectConversationalIntent(message = '') {
   if (!normalized) return 'greeting';
 
   const greetingPattern =
-    /^(hi|hii+|hello|hey|heyy+|yo|hola|namaste|sup|good\s*(morning|afternoon|evening|night)|hey\s+vera|hi\s+vera|hello\s+vera)(\s+there)?$/;
+    /^(hi|hii+|hello|hey|heyy+|yo|hola|namaste|sup|wassup|what'?s\s*up|good\s*(morning|afternoon|evening|night)|hey\s+vera|hi\s+vera|hello\s+vera)(\s+there)?$/;
   if (greetingPattern.test(normalized)) return 'greeting';
+
+  const statusPattern =
+    /^(how\s+are\s+you|how\s+r\s+u|hru|w(ha)?t\s+are\s+you\s+doing|wyd|what\s+r\s+u\s+doing|how\s+is\s+it\s+going)$/;
+  if (statusPattern.test(normalized)) return 'status';
 
   const thanksPattern = /^(thanks|thank\s*you|thx|ty|ok|okay|cool|great|awesome|got\s*it|nice)$/;
   if (thanksPattern.test(normalized)) return 'thanks';
@@ -1016,6 +1020,24 @@ function detectConversationalIntent(message = '') {
 }
 
 function buildConversationalResponse(intent) {
+  if (intent === 'status') {
+    return {
+      reply: "I'm ready to help! Share any decision, comparison, or question you're working on.",
+      title: 'VERA Assistant',
+      question: '',
+      webSearchUsed: false,
+      sources: [],
+      alternatives: [],
+      criteria: [],
+      finalDecision: null,
+      followUpPrompts: [
+        'Compare two tech stacks or tools',
+        'Help me pick a laptop or phone',
+        'Evaluate a career or business choice'
+      ]
+    };
+  }
+
   if (intent === 'thanks') {
     return {
       reply: "You're welcome! Whenever you have a decision or trade-off to evaluate, just share the options and what matters most to you.",
@@ -1106,10 +1128,12 @@ The user is discussing a decision:
 ${searchWeb ? `\n[LIVE WEB RESEARCH MODE ACTIVATED]\nYou are synthesizing verified web research and external data from trusted online publications and benchmarks into your advice. In your JSON response, include 3 realistic authoritative web research sources in the "sources" array.` : ''}
 
 CRITICAL RULES:
-1. BREVITY & CONVERSATIONAL AWARENESS:
-   - Your "reply" MUST be under 50-65 words total. Friendly, crisp, encouraging Markdown.
-   - If the user is just greeting, thanking, or chatting casually WITHOUT asking a decision question, respond in 1-2 short friendly sentences and set "alternatives": [], "criteria": [], and "finalDecision": null.
-   - Otherwise, in "reply": 1 friendly sentence framing the choice, 1 trade-off tip starting with "💡 **Key Factor:**", and 1 question asking about their priority.
+1. MATCH RESPONSE LENGTH & FORMAT TO THE QUESTION:
+   - Your "reply" MUST be concise (under 40-60 words) in clean Markdown.
+   - If the user is chatting casually, greeting, asking a simple factual question, or NOT asking to compare/decide between options:
+     answer directly and briefly in "reply" (1-3 sentences), and set "alternatives": [], "criteria": [], and "finalDecision": null.
+   - ONLY populate "alternatives", "criteria", and "finalDecision" when the user is actually asking to make a decision or compare options!
+   - When it IS a decision question, in "reply" give 1 sentence framing the choice, 1 tip starting with "💡 **Key Factor:**", and 1 brief follow-up question.
 
 2. DOMAIN-SPECIFIC TAILORING (CRITICAL):
    - The candidate alternatives, evaluation criteria, and follow-up prompts MUST BE 100% SPECIFIC TO THE EXACT TOPIC OF THE USER'S QUESTION!
@@ -1226,9 +1250,12 @@ Return valid JSON ONLY matching this schema:
 
         const alternatives = Array.isArray(parsed.alternatives) ? parsed.alternatives : [];
         const criteria = Array.isArray(parsed.criteria) ? parsed.criteria : [];
-        const finalDecision = parsed.finalDecision && parsed.finalDecision.recommendedChoice
-          ? parsed.finalDecision
-          : generateDefaultFinalDecision(alternatives, criteria, message);
+        const finalDecision =
+          alternatives.length > 0
+            ? parsed.finalDecision && parsed.finalDecision.recommendedChoice
+              ? parsed.finalDecision
+              : generateDefaultFinalDecision(alternatives, criteria, message)
+            : null;
 
         return {
           status: 'success',
