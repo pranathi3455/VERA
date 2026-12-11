@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Sparkles, Eye, EyeOff, Mail, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { formatUserErrorMessage } from '../utils/errorHandler';
+import { authService } from '../services/authService';
+import GoogleAccountChooserModal from '../components/auth/GoogleAccountChooserModal';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -16,6 +18,7 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [isGoogleModalOpen, setIsGoogleModalOpen] = useState(false);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -45,12 +48,29 @@ export default function RegisterPage() {
   };
 
   const handleGoogleSignIn = async () => {
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await authService.getGoogleOAuthUrl();
+      if (res?.url) {
+        window.location.href = res.url;
+        return;
+      }
+    } catch (err) {
+      console.warn('[VERA Auth] Google OAuth initiation:', err.message);
+      setIsGoogleModalOpen(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSelectGoogleAccount = async (account) => {
     setLoading(true);
     setError(null);
     try {
       await loginWithGoogle({
-        email: 'pranathigudepu@gmail.com',
-        name: 'Pranathi Gudepu'
+        email: account.email,
+        name: account.name || account.email.split('@')[0]
       });
       navigate('/dashboard', { replace: true });
     } catch (err) {
@@ -59,6 +79,8 @@ export default function RegisterPage() {
       setLoading(false);
     }
   };
+
+
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 bg-[#EEF2FB] text-[#17213D] font-sans antialiased select-none relative overflow-hidden">
@@ -192,6 +214,15 @@ export default function RegisterPage() {
           </Link>
         </div>
       </div>
+
+      {/* Google Account Chooser Modal */}
+      <GoogleAccountChooserModal
+        isOpen={isGoogleModalOpen}
+        onClose={() => setIsGoogleModalOpen(false)}
+        onSelectAccount={handleSelectGoogleAccount}
+        loading={loading}
+      />
     </div>
   );
 }
+

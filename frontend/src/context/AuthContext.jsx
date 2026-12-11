@@ -5,7 +5,7 @@ const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(() => localStorage.getItem('vera_token'));
+  const [token, setToken] = useState(() => localStorage.getItem('vera_token') || sessionStorage.getItem('vera_token'));
   const [loading, setLoading] = useState(true);
   const [authNotice, setAuthNotice] = useState(null);
 
@@ -13,6 +13,7 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const handleSessionExpired = (e) => {
       localStorage.removeItem('vera_token');
+      sessionStorage.removeItem('vera_token');
       setToken(null);
       setUser(null);
       setAuthNotice(e.detail?.message || 'Your session has expired. Please sign in again.');
@@ -29,7 +30,7 @@ export const AuthProvider = ({ children }) => {
     let isMounted = true;
 
     const restoreSession = async () => {
-      const storedToken = localStorage.getItem('vera_token');
+      const storedToken = localStorage.getItem('vera_token') || sessionStorage.getItem('vera_token');
       if (!storedToken) {
         if (isMounted) setLoading(false);
         return;
@@ -44,6 +45,7 @@ export const AuthProvider = ({ children }) => {
       } catch (err) {
         console.warn('Session expired or invalid, logging out.');
         localStorage.removeItem('vera_token');
+        sessionStorage.removeItem('vera_token');
         if (isMounted) {
           setUser(null);
           setToken(null);
@@ -60,32 +62,39 @@ export const AuthProvider = ({ children }) => {
     };
   }, []);
 
-  const login = async (email, password) => {
+  const setSession = (newToken, newUser, rememberMe = true) => {
+    if (rememberMe) {
+      localStorage.setItem('vera_token', newToken);
+      sessionStorage.removeItem('vera_token');
+    } else {
+      sessionStorage.setItem('vera_token', newToken);
+      localStorage.removeItem('vera_token');
+    }
+    setToken(newToken);
+    setUser(newUser);
+  };
+
+  const login = async (email, password, rememberMe = true) => {
     const data = await authService.login(email, password);
-    localStorage.setItem('vera_token', data.token);
-    setToken(data.token);
-    setUser(data.user);
+    setSession(data.token, data.user, rememberMe);
     return data.user;
   };
 
   const register = async (name, email, password) => {
     const data = await authService.register(name, email, password);
-    localStorage.setItem('vera_token', data.token);
-    setToken(data.token);
-    setUser(data.user);
+    setSession(data.token, data.user, true);
     return data.user;
   };
 
   const loginWithGoogle = async (profile = {}) => {
     const data = await authService.loginWithGoogle(profile);
-    localStorage.setItem('vera_token', data.token);
-    setToken(data.token);
-    setUser(data.user);
+    setSession(data.token, data.user, true);
     return data.user;
   };
 
   const logout = () => {
     localStorage.removeItem('vera_token');
+    sessionStorage.removeItem('vera_token');
     setToken(null);
     setUser(null);
   };
@@ -100,10 +109,12 @@ export const AuthProvider = ({ children }) => {
     login,
     loginWithGoogle,
     register,
-    logout
+    logout,
+    setSession
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+
 };
 
 export const useAuth = () => {

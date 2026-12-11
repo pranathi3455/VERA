@@ -6,6 +6,7 @@
 import supabase from './supabaseClient.js';
 import { AppError } from '../utils/appError.js';
 import { executeDecisionEngine } from './decisionEngine.js';
+import { predictDecisionInsights } from './mlService.js';
 import { generateDecisionInterpretation, chatDecision as geminiChatDecision } from './geminiService.js';
 
 export const listDecisions = async (userId) => {
@@ -262,6 +263,17 @@ export const analyzeDecision = async (id, analysisOptions = {}, userId) => {
     evidence: decision.evidence || []
   });
 
+  // 2.5. Machine Learning Predictive Insights (additive; never alters deterministic rank)
+  let mlInsights = null;
+  try {
+    mlInsights = predictDecisionInsights({
+      engineResult,
+      evidence: decision.evidence || []
+    });
+  } catch (mlErr) {
+    console.warn('Warning: ML inference skipped:', mlErr.message);
+  }
+
   // 3. AI Interpretation via Gemini (interprets deterministic results only)
   let aiInterpretation = null;
   const existingInterpretation = decision.decision_results?.[0]?.ai_interpretation_json;
@@ -322,11 +334,12 @@ export const analyzeDecision = async (id, analysisOptions = {}, userId) => {
 
   return {
     ...engineResult,
+    mlInsights,
     aiInterpretation
   };
 };
 
-export const chatDecision = async ({ message, conversationHistory = [], searchWeb = false, userId }) => {
-  return await geminiChatDecision({ message, conversationHistory, searchWeb });
+export const chatDecision = async ({ message, conversationHistory = [], searchWeb = false, attachment = null, userId }) => {
+  return await geminiChatDecision({ message, conversationHistory, searchWeb, attachment });
 };
 

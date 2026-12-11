@@ -67,73 +67,73 @@ export default function HelpPage() {
     <div className="p-6 sm:p-8 max-w-4xl mx-auto space-y-6 select-none">
       {/* Header */}
       <div className="space-y-1">
-        <h1 className="text-2xl sm:text-3xl font-bold text-[#17213D] tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-bold text-vera-primary tracking-tight">
           Help
         </h1>
-        <p className="text-xs sm:text-sm text-[#5E6882]">
+        <p className="text-xs sm:text-sm text-vera-secondary">
           Get support and learn how to use VERA.
         </p>
       </div>
 
       {/* How VERA works Section (4 Core Steps) */}
-      <div className="bg-white rounded-3xl p-6 shadow-sm border border-[#E2E6F5] space-y-4">
+      <div className="bg-surface-elevated rounded-3xl p-6 shadow-vera-sm border border-vera-border space-y-4">
         <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-[#7B61FF]" />
-          <h3 className="text-sm font-bold text-[#17213D]">How VERA works</h3>
+          <Sparkles className="w-4 h-4 text-vera-accent" />
+          <h3 className="text-sm font-bold text-vera-primary">How VERA works</h3>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-[#F8F9FE] border border-[#E2E6F5]/70">
-            <div className="w-8 h-8 rounded-xl bg-[#EEF0FD] flex items-center justify-center text-[#7B61FF] shrink-0 mt-0.5">
+          <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-surface border border-vera-border">
+            <div className="w-8 h-8 rounded-xl bg-vera-accent-soft flex items-center justify-center text-vera-accent shrink-0 mt-0.5">
               <MessageSquare className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-xs font-bold text-[#17213D] leading-tight">
+              <p className="text-xs font-bold text-vera-primary leading-tight">
                 Tell me your decision in simple words
               </p>
-              <p className="text-[11px] text-[#7C849A] mt-1 leading-normal">
+              <p className="text-[11px] text-vera-muted mt-1 leading-normal">
                 Frame your question, objectives, and constraints in natural language.
               </p>
             </div>
           </div>
 
-          <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-[#F8F9FE] border border-[#E2E6F5]/70">
-            <div className="w-8 h-8 rounded-xl bg-[#EEF0FD] flex items-center justify-center text-[#7B61FF] shrink-0 mt-0.5">
+          <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-surface border border-vera-border">
+            <div className="w-8 h-8 rounded-xl bg-vera-accent-soft flex items-center justify-center text-vera-accent shrink-0 mt-0.5">
               <FileSearch className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-xs font-bold text-[#17213D] leading-tight">
+              <p className="text-xs font-bold text-vera-primary leading-tight">
                 I research and analyze relevant information
               </p>
-              <p className="text-[11px] text-[#7C849A] mt-1 leading-normal">
+              <p className="text-[11px] text-vera-muted mt-1 leading-normal">
                 Automatically gather benchmarks, research papers, and verified evidence.
               </p>
             </div>
           </div>
 
-          <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-[#F8F9FE] border border-[#E2E6F5]/70">
-            <div className="w-8 h-8 rounded-xl bg-[#EEF0FD] flex items-center justify-center text-[#7B61FF] shrink-0 mt-0.5">
+          <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-surface border border-vera-border">
+            <div className="w-8 h-8 rounded-xl bg-vera-accent-soft flex items-center justify-center text-vera-accent shrink-0 mt-0.5">
               <Scale className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-xs font-bold text-[#17213D] leading-tight">
+              <p className="text-xs font-bold text-vera-primary leading-tight">
                 We compare options, risks and trade-offs
               </p>
-              <p className="text-[11px] text-[#7C849A] mt-1 leading-normal">
+              <p className="text-[11px] text-vera-muted mt-1 leading-normal">
                 Deterministic mathematical scoring with explainable risk assessment.
               </p>
             </div>
           </div>
 
-          <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-[#F8F9FE] border border-[#E2E6F5]/70">
-            <div className="w-8 h-8 rounded-xl bg-[#EEF0FD] flex items-center justify-center text-[#7B61FF] shrink-0 mt-0.5">
+          <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-surface border border-vera-border">
+            <div className="w-8 h-8 rounded-xl bg-vera-accent-soft flex items-center justify-center text-vera-accent shrink-0 mt-0.5">
               <Lightbulb className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-xs font-bold text-[#17213D] leading-tight">
+              <p className="text-xs font-bold text-vera-primary leading-tight">
                 You get clear insights to decide with confidence
               </p>
-              <p className="text-[11px] text-[#7C849A] mt-1 leading-normal">
+              <p className="text-[11px] text-vera-muted mt-1 leading-normal">
                 Transparent rankings, what-if sensitivity simulations, and audit trails.
               </p>
             </div>
@@ -143,7 +143,7 @@ export default function HelpPage() {
 
       {/* Search Input Bar */}
       <div className="relative w-full">
-        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-[#7C849A]">
+        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-vera-muted">
           <Search className="w-4 h-4" />
         </div>
         <input
@@ -151,12 +151,12 @@ export default function HelpPage() {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search help topics..."
-          className="w-full pl-10 pr-4 py-3 bg-white border border-[#D5DAEA] focus:border-[#7B61FF] rounded-2xl text-xs sm:text-sm text-[#17213D] placeholder-[#7C849A] focus:outline-none transition-all shadow-sm"
+          className="w-full pl-10 pr-4 py-3 bg-surface-elevated border border-vera-border focus:border-vera-accent rounded-2xl text-xs sm:text-sm text-vera-primary placeholder-vera-muted focus:outline-none transition-all shadow-vera-sm"
         />
       </div>
 
       {/* List of Accordion Help Topics (Matching Screen 12) */}
-      <div className="bg-white rounded-3xl border border-[#E2E6F5] divide-y divide-[#F0F2FA] shadow-sm overflow-hidden">
+      <div className="bg-surface-elevated rounded-3xl border border-vera-border divide-y divide-vera-border-subtle shadow-vera-sm overflow-hidden">
         {filteredTopics.map((topic) => {
           const isOpen = openItem === topic.id;
 
@@ -165,20 +165,20 @@ export default function HelpPage() {
               <button
                 type="button"
                 onClick={() => toggleItem(topic.id)}
-                className="w-full p-5 text-left flex items-center justify-between hover:bg-[#F8F9FE] transition-colors"
+                className="w-full p-5 text-left flex items-center justify-between hover:bg-surface transition-colors cursor-pointer"
               >
-                <span className="text-xs sm:text-sm font-bold text-[#17213D]">
+                <span className="text-xs sm:text-sm font-bold text-vera-primary">
                   {topic.title}
                 </span>
                 {isOpen ? (
-                  <ChevronDown className="w-4 h-4 text-[#7B61FF] shrink-0" />
+                  <ChevronDown className="w-4 h-4 text-vera-accent shrink-0" />
                 ) : (
-                  <ChevronRight className="w-4 h-4 text-[#7C849A] shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-vera-muted shrink-0" />
                 )}
               </button>
 
               {isOpen && (
-                <div className="px-5 pb-5 text-xs text-[#5E6882] leading-relaxed animate-fade-in bg-[#F8F9FE]/50">
+                <div className="px-5 pb-5 text-xs text-vera-secondary leading-relaxed animate-fade-in bg-surface/50">
                   {topic.summary}
                 </div>
               )}

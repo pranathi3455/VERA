@@ -73,7 +73,7 @@ export const handleAnalyzeDecision = async (req, res, next) => {
 
 export const handleChatDecision = async (req, res, next) => {
   try {
-    const { message, conversationHistory = [], searchWeb = false } = req.body;
+    const { message, conversationHistory = [], searchWeb = false, attachment = null } = req.body;
     if (!message || typeof message !== 'string' || !message.trim()) {
       return res.status(400).json({ success: false, error: 'Message is required' });
     }
@@ -81,6 +81,7 @@ export const handleChatDecision = async (req, res, next) => {
       message: message.trim(),
       conversationHistory,
       searchWeb: Boolean(searchWeb),
+      attachment,
       userId: req.user?.id || null
     });
     sendSuccess(res, result, 200);

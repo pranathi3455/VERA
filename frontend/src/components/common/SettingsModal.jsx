@@ -1,11 +1,21 @@
 import React, { useState } from 'react';
-import { X, User, Shield, Sliders, Bell, Check, Cpu } from 'lucide-react';
+import { X, User, Shield, Sliders, Bell, Check, Cpu, Sun, Moon, Monitor } from 'lucide-react';
 import Button from './Button';
 import Badge from './Badge';
 import { useAuth } from '../../context/AuthContext';
+import { useSettings } from '../../context/SettingsContext';
 
 export default function SettingsModal({ isOpen, onClose }) {
   const { user } = useAuth();
+  const {
+    theme,
+    resolvedTheme,
+    setTheme,
+    detailedExplanationsEnabled,
+    webSearchEnabled,
+    autoSaveEnabled,
+    setToggle
+  } = useSettings();
   const [activeTab, setActiveTab] = useState('profile');
   const [saved, setSaved] = useState(false);
 
@@ -133,19 +143,93 @@ export default function SettingsModal({ isOpen, onClose }) {
             {activeTab === 'preferences' && (
               <div className="space-y-4">
                 <h3 className="text-sm font-semibold text-vera-primary">Display & Analysis</h3>
+                
+                {/* Theme Selector in Workspace Settings */}
+                <div className="py-2 border-b border-vera-border-subtle text-xs space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="font-medium text-vera-primary">Theme Appearance</div>
+                      <div className="text-vera-muted text-[11px]">Select application display mode</div>
+                    </div>
+                    <span className="text-[11px] font-semibold text-vera-accent">
+                      {theme} ({resolvedTheme})
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setTheme('Light')}
+                      className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                        theme === 'Light'
+                          ? 'border-vera-accent bg-vera-accent-soft text-vera-accent shadow-xs'
+                          : 'border-vera-border bg-surface text-vera-secondary hover:text-vera-primary'
+                      }`}
+                    >
+                      <Sun className="w-3.5 h-3.5 text-[#F59E0B]" />
+                      <span>Light</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTheme('Dark')}
+                      className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                        theme === 'Dark'
+                          ? 'border-vera-accent bg-vera-accent-soft text-vera-accent shadow-xs'
+                          : 'border-vera-border bg-surface text-vera-secondary hover:text-vera-primary'
+                      }`}
+                    >
+                      <Moon className="w-3.5 h-3.5 text-[#7B61FF]" />
+                      <span>Dark</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTheme('System')}
+                      className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                        theme === 'System'
+                          ? 'border-vera-accent bg-vera-accent-soft text-vera-accent shadow-xs'
+                          : 'border-vera-border bg-surface text-vera-secondary hover:text-vera-primary'
+                      }`}
+                    >
+                      <Monitor className="w-3.5 h-3.5 text-vera-muted" />
+                      <span>System</span>
+                    </button>
+                  </div>
+                </div>
+
                 <div className="flex items-center justify-between py-2 border-b border-vera-border-subtle text-xs">
                   <div>
-                    <div className="font-medium text-vera-primary">Automated AI Explanations</div>
-                    <div className="text-vera-muted text-[11px]">Generate Gemini reasoning on decision runs</div>
+                    <div className="font-medium text-vera-primary">Detailed AI Explanations</div>
+                    <div className="text-vera-muted text-[11px]">Show in-depth reasoning and risk factors by default</div>
                   </div>
-                  <input type="checkbox" defaultChecked className="rounded border-vera-border text-vera-accent focus:ring-0" />
+                  <input
+                    type="checkbox"
+                    checked={detailedExplanationsEnabled}
+                    onChange={() => setToggle('detailedExplanations')}
+                    className="rounded border-vera-border text-vera-accent focus:ring-0 cursor-pointer"
+                  />
                 </div>
                 <div className="flex items-center justify-between py-2 border-b border-vera-border-subtle text-xs">
                   <div>
-                    <div className="font-medium text-vera-primary">Strict Weight Validation (100%)</div>
-                    <div className="text-vera-muted text-[11px]">Enforce mathematical normalization</div>
+                    <div className="font-medium text-vera-primary">Live Web Citations</div>
+                    <div className="text-vera-muted text-[11px]">Query live web sources for research questions</div>
                   </div>
-                  <input type="checkbox" defaultChecked disabled className="rounded border-vera-border text-vera-accent focus:ring-0" />
+                  <input
+                    type="checkbox"
+                    checked={webSearchEnabled}
+                    onChange={() => setToggle('webSearch')}
+                    className="rounded border-vera-border text-vera-accent focus:ring-0 cursor-pointer"
+                  />
+                </div>
+                <div className="flex items-center justify-between py-2 border-b border-vera-border-subtle text-xs">
+                  <div>
+                    <div className="font-medium text-vera-primary">Auto-save Decision Drafts</div>
+                    <div className="text-vera-muted text-[11px]">Checkpoint decisions as you type</div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={autoSaveEnabled}
+                    onChange={() => setToggle('autoSave')}
+                    className="rounded border-vera-border text-vera-accent focus:ring-0 cursor-pointer"
+                  />
                 </div>
               </div>
             )}

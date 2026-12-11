@@ -2,6 +2,8 @@ import { Router } from 'express';
 import authRoutes from './authRoutes.js';
 import decisionRoutes from './decisionRoutes.js';
 import evidenceRoutes from './evidenceRoutes.js';
+import settingsRoutes from './settingsRoutes.js';
+import mlRoutes from './mlRoutes.js';
 import { checkDatabaseHealth } from '../services/supabaseClient.js';
 import { AppError } from '../utils/appError.js';
 
@@ -38,6 +40,8 @@ router.get('/health/db', async (req, res, next) => {
 router.use('/auth', authRoutes);
 router.use('/decisions', decisionRoutes);
 router.use('/evidence', evidenceRoutes);
+router.use('/settings', settingsRoutes);
+router.use('/ml', mlRoutes);
 
 // Catch-all 404 for undefined API routes
 router.all('*', (req, res, next) => {

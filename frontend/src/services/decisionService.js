@@ -86,7 +86,8 @@ export const decisionService = {
       body: JSON.stringify({
         message,
         conversationHistory,
-        searchWeb: Boolean(options.searchWeb)
+        searchWeb: Boolean(options.searchWeb),
+        attachment: options.attachment || null
       })
     });
   }

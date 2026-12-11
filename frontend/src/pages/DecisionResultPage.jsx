@@ -39,12 +39,17 @@ import LoadingState from '../components/common/LoadingState';
 import EvidenceManager from '../components/evidence/EvidenceManager';
 import WhyRecommendation from '../components/decision/WhyRecommendation';
 import { useAuth } from '../context/AuthContext';
+import { useSettings } from '../context/SettingsContext';
 import { decisionService } from '../services/decisionService';
 import { formatUserErrorMessage } from '../utils/errorHandler';
+import { Eye, EyeOff } from 'lucide-react';
 
 export default function DecisionResultPage() {
   const { id } = useParams();
   const { token } = useAuth();
+  const { detailedExplanationsEnabled, defaultDecisionView } = useSettings();
+  const [showDetailsOverride, setShowDetailsOverride] = useState(null);
+  const isDetailed = showDetailsOverride !== null ? showDetailsOverride : detailedExplanationsEnabled;
 
   const [decision, setDecision] = useState(null);
   const [analysis, setAnalysis] = useState(null);
@@ -55,7 +60,7 @@ export default function DecisionResultPage() {
   const [analysisError, setAnalysisError] = useState(null);
 
   // Tabs: 'overview', 'evidence', 'alternatives', 'analysis', 'recommendation'
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useState(() => (defaultDecisionView === 'full' ? 'analysis' : 'overview'));
 
   // Raw score state for interactive calculations
   const [rawScores, setRawScores] = useState({});
@@ -669,67 +674,100 @@ export default function DecisionResultPage() {
               <div className="space-y-6">
                 {/* Executive Recommendation */}
                 <div className="p-4 rounded-xl bg-surface border border-vera-border space-y-2">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-vera-accent block">
-                    Recommendation Narrative
-                  </span>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-vera-accent block">
+                      Recommendation Narrative
+                    </span>
+                    <span className="text-[11px] text-vera-muted">
+                      {isDetailed ? 'Detailed Analysis' : 'Concise View'} (Setting)
+                    </span>
+                  </div>
                   <h4 className="text-sm font-semibold text-vera-primary">{aiInterpretation.recommendation}</h4>
                   <p className="text-xs text-vera-secondary leading-relaxed">{aiInterpretation.reasoning}</p>
                 </div>
 
-                {/* 2x2 Grid of Factors */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* Key Factors */}
-                  <div className="p-4 rounded-xl bg-surface border border-vera-border space-y-2">
-                    <span className="text-xs font-semibold text-vera-primary block">Key Decision Factors</span>
-                    <ul className="space-y-1.5 text-xs text-vera-secondary">
-                      {(aiInterpretation.keyFactors || []).map((factor, idx) => (
-                        <li key={idx} className="flex items-start gap-2">
-                          <span className="w-1.5 h-1.5 rounded-full bg-vera-accent mt-1.5 shrink-0" />
-                          <span>{factor}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                {/* Conditional Detailed Breakdown or Concise Expansion Card */}
+                {isDetailed ? (
+                  <>
+                    {/* 2x2 Grid of Factors */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* Key Factors */}
+                      <div className="p-4 rounded-xl bg-surface border border-vera-border space-y-2">
+                        <span className="text-xs font-semibold text-vera-primary block">Key Decision Factors</span>
+                        <ul className="space-y-1.5 text-xs text-vera-secondary">
+                          {(aiInterpretation.keyFactors || []).map((factor, idx) => (
+                            <li key={idx} className="flex items-start gap-2">
+                              <span className="w-1.5 h-1.5 rounded-full bg-vera-accent mt-1.5 shrink-0" />
+                              <span>{factor}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
 
-                  {/* Trade-offs */}
-                  <div className="p-4 rounded-xl bg-surface border border-vera-border space-y-2">
-                    <span className="text-xs font-semibold text-vera-primary block">Trade-offs</span>
-                    <ul className="space-y-1.5 text-xs text-vera-secondary">
-                      {(aiInterpretation.tradeoffs || []).map((tradeoff, idx) => (
-                        <li key={idx} className="flex items-start gap-2">
-                          <span className="w-1.5 h-1.5 rounded-full bg-vera-warning mt-1.5 shrink-0" />
-                          <span>{tradeoff}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                      {/* Trade-offs */}
+                      <div className="p-4 rounded-xl bg-surface border border-vera-border space-y-2">
+                        <span className="text-xs font-semibold text-vera-primary block">Trade-offs</span>
+                        <ul className="space-y-1.5 text-xs text-vera-secondary">
+                          {(aiInterpretation.tradeoffs || []).map((tradeoff, idx) => (
+                            <li key={idx} className="flex items-start gap-2">
+                              <span className="w-1.5 h-1.5 rounded-full bg-vera-warning mt-1.5 shrink-0" />
+                              <span>{tradeoff}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
 
-                  {/* Identified Risks */}
-                  <div className="p-4 rounded-xl bg-surface border border-vera-border space-y-2">
-                    <span className="text-xs font-semibold text-vera-primary block">Identified Risks</span>
-                    <ul className="space-y-1.5 text-xs text-vera-secondary">
-                      {(aiInterpretation.risks || []).map((risk, idx) => (
-                        <li key={idx} className="flex items-start gap-2">
-                          <span className="w-1.5 h-1.5 rounded-full bg-vera-danger mt-1.5 shrink-0" />
-                          <span>{risk}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                      {/* Identified Risks */}
+                      <div className="p-4 rounded-xl bg-surface border border-vera-border space-y-2">
+                        <span className="text-xs font-semibold text-vera-primary block">Identified Risks</span>
+                        <ul className="space-y-1.5 text-xs text-vera-secondary">
+                          {(aiInterpretation.risks || []).map((risk, idx) => (
+                            <li key={idx} className="flex items-start gap-2">
+                              <span className="w-1.5 h-1.5 rounded-full bg-vera-danger mt-1.5 shrink-0" />
+                              <span>{risk}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
 
-                  {/* What Could Change The Decision */}
-                  <div className="p-4 rounded-xl bg-surface border border-vera-border space-y-2">
-                    <span className="text-xs font-semibold text-vera-primary block">What Could Change The Decision</span>
-                    <ul className="space-y-1.5 text-xs text-vera-secondary">
-                      {(aiInterpretation.whatCouldChangeDecision || []).map((cond, idx) => (
-                        <li key={idx} className="flex items-start gap-2">
-                          <span className="w-1.5 h-1.5 rounded-full bg-vera-success mt-1.5 shrink-0" />
-                          <span>{cond}</span>
-                        </li>
-                      ))}
-                    </ul>
+                      {/* What Could Change The Decision */}
+                      <div className="p-4 rounded-xl bg-surface border border-vera-border space-y-2">
+                        <span className="text-xs font-semibold text-vera-primary block">What Could Change The Decision</span>
+                        <ul className="space-y-1.5 text-xs text-vera-secondary">
+                          {(aiInterpretation.whatCouldChangeDecision || []).map((cond, idx) => (
+                            <li key={idx} className="flex items-start gap-2">
+                              <span className="w-1.5 h-1.5 rounded-full bg-vera-success mt-1.5 shrink-0" />
+                              <span>{cond}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setShowDetailsOverride(false)}
+                        className="inline-flex items-center gap-1.5 text-xs text-vera-muted hover:text-vera-primary transition-colors"
+                      >
+                        <EyeOff className="w-3.5 h-3.5" /> Collapse to concise analysis
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="p-4 rounded-xl bg-surface border border-dashed border-vera-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                    <span className="text-vera-secondary">
+                      Showing concise analysis by default. Detailed factors, trade-offs, and risks are collapsed.
+                    </span>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setShowDetailsOverride(true)}
+                    >
+                      <Eye className="w-3.5 h-3.5 mr-1.5" /> Expand Detailed Analysis
+                    </Button>
                   </div>
-                </div>
+                )}
 
                 {/* Attribution Notice */}
                 <div className="p-3.5 rounded-xl bg-surface border border-vera-border text-[11px] text-vera-muted flex items-center justify-between">

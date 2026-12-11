@@ -8,8 +8,38 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+      (function() {
+        try {
+          var explicitTheme = localStorage.getItem('vera_theme');
+          var s = localStorage.getItem('vera_user_settings');
+          var parsed = s ? JSON.parse(s) : null;
+          var theme = explicitTheme || (parsed && parsed.theme) || 'Light';
+          var themeLower = String(theme).trim().toLowerCase();
+          var isDark = false;
+          if (themeLower === 'dark') {
+            isDark = true;
+          } else if (themeLower === 'system') {
+            isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          } else {
+            isDark = false; // default to Light
+          }
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+            document.documentElement.setAttribute('data-theme', 'dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.setAttribute('data-theme', 'light');
+          }
+          var accent = (parsed && parsed.accentColor) || localStorage.getItem('vera_accent');
+          if (accent) {
+            document.documentElement.style.setProperty('--color-primary-accent', accent);
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body class="bg-[#EEF1FB] text-[#17213D] font-sans antialiased min-h-screen selection:bg-[#DDE2F5] selection:text-[#17213D]">
+  <body class="font-sans antialiased min-h-screen transition-colors duration-200">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

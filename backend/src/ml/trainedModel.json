@@ -1,0 +1,228 @@
+{
+  "version": "1.0.0",
+  "trainedAt": "2026-12-11T08:50:37.186Z",
+  "datasetStats": {
+    "totalSamples": 364,
+    "trainSamples": 255,
+    "valSamples": 54,
+    "testSamples": 55,
+    "domainsCovered": [
+      "Cloud Architecture",
+      "Supply Chain",
+      "Cybersecurity",
+      "Engineering Hiring",
+      "Finance & M&A",
+      "Healthcare Tech",
+      "Product Strategy",
+      "Sustainability",
+      "DevOps"
+    ]
+  },
+  "featureNames": [
+    "overallScore",
+    "scoreMargin",
+    "volatility",
+    "minCriterionScore",
+    "maxCriterionScore",
+    "supportingEvidenceRatio",
+    "conflictingEvidenceRatio",
+    "evidenceCoverage",
+    "weightedTopShare",
+    "riskScore"
+  ],
+  "scaler": {
+    "means": [
+      100,
+      0,
+      0,
+      100,
+      100,
+      57.28758156862745,
+      42.71241843137255,
+      61.470588235294116,
+      33.705882352941174,
+      10.684705882352944
+    ],
+    "stds": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      37.76859094631794,
+      37.76859094631794,
+      29.09238357383115,
+      3.2677516264308606,
+      9.444178693142385
+    ]
+  },
+  "selectedClassifier": {
+    "type": "logistic_regression",
+    "weights": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0.7421608970363358,
+      -0.7421608970363358,
+      0.43540853023118903,
+      -0.06360298138169024,
+      -0.7417715579245352
+    ],
+    "bias": -1.4902724241589738
+  },
+  "logisticRegression": {
+    "type": "logistic_regression",
+    "weights": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0.7421608970363358,
+      -0.7421608970363358,
+      0.43540853023118903,
+      -0.06360298138169024,
+      -0.7417715579245352
+    ],
+    "bias": -1.4902724241589738
+  },
+  "outcomeRegressor": {
+    "type": "ridge_regression",
+    "weights": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      4.396023815317884,
+      -4.396023815317886,
+      1.717143925835007,
+      0.02110852638241542,
+      -4.382004970282002
+    ],
+    "bias": 76.76611764705879
+  },
+  "featureImportances": [
+    {
+      "feature": "supportingEvidenceRatio",
+      "weight": 0.7422,
+      "importancePct": 27.2
+    },
+    {
+      "feature": "conflictingEvidenceRatio",
+      "weight": -0.7422,
+      "importancePct": 27.2
+    },
+    {
+      "feature": "riskScore",
+      "weight": -0.7418,
+      "importancePct": 27.2
+    },
+    {
+      "feature": "evidenceCoverage",
+      "weight": 0.4354,
+      "importancePct": 16
+    },
+    {
+      "feature": "weightedTopShare",
+      "weight": -0.0636,
+      "importancePct": 2.3
+    },
+    {
+      "feature": "overallScore",
+      "weight": 0,
+      "importancePct": 0
+    },
+    {
+      "feature": "scoreMargin",
+      "weight": 0,
+      "importancePct": 0
+    },
+    {
+      "feature": "volatility",
+      "weight": 0,
+      "importancePct": 0
+    },
+    {
+      "feature": "minCriterionScore",
+      "weight": 0,
+      "importancePct": 0
+    },
+    {
+      "feature": "maxCriterionScore",
+      "weight": 0,
+      "importancePct": 0
+    }
+  ],
+  "evaluation": {
+    "validation": {
+      "naiveBaseline": {
+        "accuracy": 0.6667,
+        "precision": 0,
+        "recall": 0,
+        "f1Score": 0,
+        "logLoss": 0.6365,
+        "confusionMatrix": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 36,
+          "fn": 18
+        }
+      },
+      "logisticRegression": {
+        "accuracy": 0.8333,
+        "precision": 0.68,
+        "recall": 0.9444,
+        "f1Score": 0.7907,
+        "logLoss": 0.3215,
+        "confusionMatrix": {
+          "tp": 17,
+          "fp": 8,
+          "tn": 28,
+          "fn": 1
+        }
+      },
+      "mlpNeuralNet": {
+        "accuracy": 0.8333,
+        "precision": 0.68,
+        "recall": 0.9444,
+        "f1Score": 0.7907,
+        "logLoss": 0.3271,
+        "confusionMatrix": {
+          "tp": 17,
+          "fp": 8,
+          "tn": 28,
+          "fn": 1
+        }
+      },
+      "ridgeRegressor": {
+        "mae": 0.9871,
+        "rmse": 1.1606,
+        "r2": 0.9933
+      }
+    },
+    "test": {
+      "selectedModel": "logistic_regression",
+      "classification": {
+        "accuracy": 0.8727,
+        "precision": 0.875,
+        "recall": 0.7368,
+        "f1Score": 0.8,
+        "logLoss": 0.281,
+        "confusionMatrix": {
+          "tp": 14,
+          "fp": 2,
+          "tn": 34,
+          "fn": 5
+        }
+      },
+      "regression": {
+        "mae": 2.0245,
+        "rmse": 4.0399,
+        "r2": 0.9046
+      }
+    }
+  }
+}

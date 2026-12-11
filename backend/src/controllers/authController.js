@@ -57,3 +57,42 @@ export const handleVerifyOtp = async (req, res, next) => {
     next(error);
   }
 };
+
+export const handleGetGoogleOAuthUrl = async (req, res, next) => {
+  try {
+    const result = await authService.getGoogleOAuthUrl();
+    sendSuccess(res, result, 200);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const handleOAuthCallback = async (req, res, next) => {
+  try {
+    const result = await authService.handleOAuthCallback(req.body);
+    sendSuccess(res, result, 200);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const handlePasswordReset = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+    const result = await authService.sendPasswordReset(email);
+    sendSuccess(res, result, 200);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const handlePasswordUpdate = async (req, res, next) => {
+  try {
+    const { email, password } = req.body;
+    const result = await authService.updatePassword(email, password);
+    sendSuccess(res, result, 200);
+  } catch (error) {
+    next(error);
+  }
+};
+

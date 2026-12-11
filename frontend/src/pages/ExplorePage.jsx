@@ -132,17 +132,17 @@ export default function ExplorePage() {
     <div className="p-6 sm:p-8 max-w-6xl mx-auto space-y-6 select-none">
       {/* Header */}
       <div className="space-y-1">
-        <h1 className="text-2xl sm:text-3xl font-bold text-[#17213D] tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-bold text-vera-primary tracking-tight">
           Explore
         </h1>
-        <p className="text-xs sm:text-sm text-[#5E6882]">
+        <p className="text-xs sm:text-sm text-vera-secondary">
           Discover decision topics, compare options, and start an instant conversation with VERA.
         </p>
       </div>
 
       {/* Search Input Bar with Instant Convo Trigger */}
       <form onSubmit={handleSearchSubmit} className="relative w-full">
-        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-[#7C849A]">
+        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-vera-muted">
           <Search className="w-4 h-4" />
         </div>
         <input
@@ -150,15 +150,15 @@ export default function ExplorePage() {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search any topic, question or comparison (Press Enter to ask VERA)..."
-          className="w-full pl-10 pr-28 py-3.5 bg-white border border-[#D5DAEA] focus:border-[#7B61FF] rounded-2xl text-xs sm:text-sm text-[#17213D] placeholder-[#7C849A] focus:outline-none transition-all shadow-sm"
+          className="w-full pl-10 pr-28 py-3.5 bg-surface-elevated border border-vera-border focus:border-vera-accent rounded-2xl text-xs sm:text-sm text-vera-primary placeholder-vera-muted focus:outline-none transition-all shadow-vera-sm"
         />
         <button
           type="submit"
           disabled={!searchQuery.trim()}
-          className={`absolute right-2 top-2 bottom-2 px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all ${
+          className={`absolute right-2 top-2 bottom-2 px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
             searchQuery.trim()
-              ? 'bg-[#7B61FF] hover:bg-[#6D52F7] text-white shadow-sm'
-              : 'bg-[#F0F2FA] text-[#8C95AA] cursor-not-allowed'
+              ? 'bg-vera-accent hover:bg-vera-accent-hover text-white shadow-xs'
+              : 'bg-surface text-vera-muted cursor-not-allowed'
           }`}
         >
           <span>Ask VERA</span>
@@ -168,8 +168,8 @@ export default function ExplorePage() {
 
       {/* Trending Topics Row */}
       <div className="space-y-2">
-        <div className="flex items-center gap-1.5 text-xs font-bold text-[#5E6882]">
-          <Flame className="w-3.5 h-3.5 text-[#F59E0B]" />
+        <div className="flex items-center gap-1.5 text-xs font-bold text-vera-secondary">
+          <Flame className="w-3.5 h-3.5 text-amber-500" />
           <span>Trending Decision Topics (Click to chat):</span>
         </div>
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
@@ -178,10 +178,10 @@ export default function ExplorePage() {
               key={idx}
               type="button"
               onClick={() => handleStartConvo(topic)}
-              className="px-3 py-1.5 rounded-full text-xs font-medium bg-white hover:bg-[#EEF0FD] text-[#334155] hover:text-[#7B61FF] border border-[#E2E6F5] hover:border-[#DDD6FE] shadow-2xs hover:shadow-xs transition-all shrink-0 flex items-center gap-1"
+              className="px-3 py-1.5 rounded-full text-xs font-medium bg-surface-elevated hover:bg-vera-accent-soft text-vera-secondary hover:text-vera-accent border border-vera-border hover:border-vera-accent/40 shadow-2xs hover:shadow-xs transition-all shrink-0 flex items-center gap-1 cursor-pointer"
             >
               <span>{topic}</span>
-              <Sparkles className="w-3 h-3 text-[#7B61FF]" />
+              <Sparkles className="w-3 h-3 text-vera-accent" />
             </button>
           ))}
         </div>
@@ -196,10 +196,10 @@ export default function ExplorePage() {
               key={cat}
               type="button"
               onClick={() => setActiveCategory(cat)}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-all ${
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-all cursor-pointer ${
                 active
-                  ? 'bg-[#EEF0FD] text-[#7B61FF] border border-[#DDD6FE]'
-                  : 'bg-white text-[#5E6882] border border-[#E2E6F5] hover:bg-[#F8F9FE]'
+                  ? 'bg-vera-accent-soft text-vera-accent border border-vera-accent/40 font-bold'
+                  : 'bg-surface-elevated text-vera-secondary border border-vera-border hover:bg-surface hover:text-vera-primary'
               }`}
             >
               {cat}
@@ -217,31 +217,31 @@ export default function ExplorePage() {
             <div
               key={card.id}
               onClick={() => handleStartConvo(card.exampleQuery)}
-              className="bg-white rounded-2xl p-5 border border-[#E2E6F5] hover:border-[#7B61FF] shadow-xs hover:shadow-md cursor-pointer transition-all flex flex-col justify-between group space-y-3.5"
+              className="bg-surface-elevated rounded-2xl p-5 border border-vera-border hover:border-vera-accent shadow-xs hover:shadow-vera-md cursor-pointer transition-all flex flex-col justify-between group space-y-3.5"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3.5">
-                  <div className={`w-11 h-11 rounded-xl ${card.bgColor} ${card.color} flex items-center justify-center shrink-0`}>
+                  <div className={`w-11 h-11 rounded-xl bg-vera-accent-soft text-vera-accent flex items-center justify-center shrink-0`}>
                     <Icon className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-[#17213D] group-hover:text-[#7B61FF] transition-colors">
+                    <h3 className="text-sm font-bold text-vera-primary group-hover:text-vera-accent transition-colors">
                       {card.title}
                     </h3>
-                    <p className="text-xs text-[#7C849A] mt-0.5">
+                    <p className="text-xs text-vera-muted mt-0.5">
                       {card.subtitle}
                     </p>
                   </div>
                 </div>
 
-                <div className="w-7 h-7 rounded-full bg-[#F4F6FD] group-hover:bg-[#EEF0FD] flex items-center justify-center transition-colors shrink-0">
-                  <ChevronRight className="w-4 h-4 text-[#7C849A] group-hover:text-[#7B61FF] group-hover:translate-x-0.5 transition-all" />
+                <div className="w-7 h-7 rounded-full bg-surface group-hover:bg-vera-accent-soft flex items-center justify-center transition-colors shrink-0">
+                  <ChevronRight className="w-4 h-4 text-vera-muted group-hover:text-vera-accent group-hover:translate-x-0.5 transition-all" />
                 </div>
               </div>
 
               {/* Quick Prompts inside card */}
-              <div className="space-y-1.5 pt-2 border-t border-[#F4F6FD]">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#94A3B8]">
+              <div className="space-y-1.5 pt-2 border-t border-vera-border-subtle">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-vera-muted">
                   Quick Decision Prompts
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -253,7 +253,7 @@ export default function ExplorePage() {
                         e.stopPropagation();
                         handleStartConvo(prompt);
                       }}
-                      className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#F8F9FE] hover:bg-[#EEF0FD] text-[#475569] hover:text-[#7B61FF] border border-[#E2E8F0] hover:border-[#DDD6FE] transition-colors text-left"
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-surface hover:bg-vera-accent-soft text-vera-secondary hover:text-vera-accent border border-vera-border hover:border-vera-accent/40 transition-colors text-left cursor-pointer"
                     >
                       {prompt} →
                     </button>

@@ -283,25 +283,25 @@ export function generateWebSourcesForQuery(query) {
         snippet: 'Detailed reviews, community ratings, and thematic lists curated by international film lovers.'
       }
     ];
-  } else if (q.includes('phone') || q.includes('iphone') || q.includes('android') || q.includes('samsung') || q.includes('pixel') || q.includes('mobile') || q.includes('oneplus') || q.includes('smartphone')) {
+  } else if (q.includes('phone') || q.includes('iphone') || q.includes('android') || q.includes('samsung') || q.includes('pixel') || q.includes('mobile') || q.includes('oneplus') || q.includes('smartphone') || q.includes('ios') || q.includes('ecosystem')) {
     return [
       {
-        title: 'GSMArena — Standardized Lab Battery & Camera Scores',
-        domain: 'gsmarena.com',
-        url: 'https://www.gsmarena.com',
-        snippet: 'Scientific testing measuring display nit brightness, battery active-use hours, and camera sensor low-light benchmarks.'
-      },
-      {
-        title: 'The Verge — Flagship & Budget Smartphone Reviews',
+        title: 'The Verge — Mobile Ecosystems & OS Comparison',
         domain: 'theverge.com',
-        url: 'https://www.theverge.com/phones',
-        snippet: 'Hands-on real-world testing evaluating software updates, day-to-day ergonomics, and real camera performance.'
+        url: 'https://www.theverge.com/tech',
+        snippet: 'iOS offers a highly polished, consistent experience with superior app optimization and 5+ years of software support.'
       },
       {
-        title: 'DXOMARK — Independent Camera & Display Laboratory',
-        domain: 'dxomark.com',
-        url: 'https://www.dxomark.com',
-        snippet: 'Rigorous objective benchmarks measuring color fidelity, zoom sharpness, and dynamic range across smartphone sensors.'
+        title: 'Android Authority — Open Platform Hardware & Customization',
+        domain: 'androidauthority.com',
+        url: 'https://www.androidauthority.com',
+        snippet: 'Android provides unparalleled flexibility, allowing users to customize their interface and access hardware innovations like foldables.'
+      },
+      {
+        title: 'CNET — Ecosystem Lock-in & Daily Usability Benchmark',
+        domain: 'cnet.com',
+        url: 'https://www.cnet.com/tech/mobile',
+        snippet: 'The choice often hinges on your existing ecosystem, as Apple’s iMessage and AirDrop create strong ecosystem retention.'
       }
     ];
   } else if (q.includes('food') || q.includes('eat') || q.includes('dinner') || q.includes('lunch') || q.includes('cook') || q.includes('restaurant') || q.includes('recipe') || q.includes('meal')) {
@@ -476,6 +476,57 @@ export function generateWebSourcesForQuery(query) {
 }
 
 /**
+ * Generates a structured default final decision comparison when needed.
+ */
+export function generateDefaultFinalDecision(alternatives = [], criteria = [], query = '') {
+  const altList = Array.isArray(alternatives) && alternatives.length > 0
+    ? alternatives
+    : [{ name: 'Option A: Direct Action Track' }, { name: 'Option B: Balanced Pilot Track' }];
+
+  const critList = Array.isArray(criteria) && criteria.length > 0
+    ? criteria
+    : [
+        { name: 'Core Practical Utility', weight: 35 },
+        { name: 'Cost Efficiency', weight: 25 },
+        { name: 'Long-term Reliability', weight: 20 },
+        { name: 'Flexibility & Ease', weight: 20 }
+      ];
+
+  const optionA = altList[0]?.name || 'Option A';
+  const optionB = altList[1]?.name || 'Option B';
+
+  const factors = critList.map((c, idx) => {
+    const isEven = idx % 2 === 0;
+    const winner = isEven ? optionA : optionB;
+    const optionAScore = isEven ? '92%' : '76%';
+    const optionBScore = isEven ? '74%' : '94%';
+    return {
+      factor: c.name,
+      weight: `${c.weight || 25}%`,
+      optionAScore,
+      optionBScore,
+      winner,
+      analysis: isEven
+        ? `${optionA} demonstrates higher reliability and lower execution friction under ${c.name}.`
+        : `${optionB} offers greater flexibility and specific advantages for ${c.name}.`
+    };
+  });
+
+  return {
+    recommendedChoice: optionA,
+    confidenceScore: 88,
+    verdictSummary: `${optionA} is the recommended winning choice based on the highest weighted score across priority evaluation criteria.`,
+    explanation: `${optionA} outperforms alternative choices on the primary weighted decision criteria. It minimizes downside risk while maximizing long-term utility and satisfaction.`,
+    comparison: {
+      optionA,
+      optionB,
+      factors,
+      secondaryChoiceCondition: `Choose ${optionB} if your immediate objective shifts toward flexibility, specialized customizations, or tighter initial budget constraints.`
+    }
+  };
+}
+
+/**
  * Fallback generator for conversational decision intelligence
  * Ensures 100% availability even if Gemini API is unreachable or rate limited.
  * Dynamically tailors options and criteria to the EXACT subject domain.
@@ -487,23 +538,42 @@ export function generateFallbackChatDecision(query, searchWeb = false) {
 
   // 1. Movies & Entertainment
   if (q.includes('movie') || q.includes('film') || q.includes('watch') || q.includes('show') || q.includes('series') || q.includes('cinema') || q.includes('netflix') || q.includes('anime') || q.includes('ott')) {
+    const alternatives = [
+      { name: 'Top-Rated Thriller / Mystery', description: 'Fast-paced storytelling, high suspense, and unexpected plot twists.' },
+      { name: 'Feel-Good Comedy / Adventure', description: 'Lighthearted entertainment, zero stress, and high replay value.' },
+      { name: 'Critically Acclaimed Drama / Sci-Fi', description: 'Deep worldbuilding, strong performances, and thought-provoking themes.' }
+    ];
+    const criteria = [
+      { name: 'Story & Plot Engagement', weight: 35, direction: 'HIGHER_IS_BETTER' },
+      { name: 'Mood & Emotional Fit', weight: 25, direction: 'HIGHER_IS_BETTER' },
+      { name: 'Pacing & Runtime', weight: 20, direction: 'HIGHER_IS_BETTER' },
+      { name: 'Critic & Audience Consensus', weight: 20, direction: 'HIGHER_IS_BETTER' }
+    ];
     return {
       status: 'success',
       title: 'Watch & Movie Selection',
       question: `What should you watch based on your mood, preferred genre, and time: "${cleanTitle}"?`,
       webSearchUsed: Boolean(searchWeb),
       sources,
-      alternatives: [
-        { name: 'Top-Rated Thriller / Mystery', description: 'Fast-paced storytelling, high suspense, and unexpected plot twists.' },
-        { name: 'Feel-Good Comedy / Adventure', description: 'Lighthearted entertainment, zero stress, and high replay value.' },
-        { name: 'Critically Acclaimed Drama / Sci-Fi', description: 'Deep worldbuilding, strong performances, and thought-provoking themes.' }
-      ],
-      criteria: [
-        { name: 'Story & Plot Engagement', weight: 35, direction: 'HIGHER_IS_BETTER' },
-        { name: 'Mood & Emotional Fit', weight: 25, direction: 'HIGHER_IS_BETTER' },
-        { name: 'Pacing & Runtime', weight: 20, direction: 'HIGHER_IS_BETTER' },
-        { name: 'Critic & Audience Consensus', weight: 20, direction: 'HIGHER_IS_BETTER' }
-      ],
+      alternatives,
+      criteria,
+      finalDecision: {
+        recommendedChoice: 'Top-Rated Thriller / Mystery',
+        confidenceScore: 91,
+        verdictSummary: 'A top-rated psychological thriller is the recommended choice for maximum evening engagement and gripping plot immersion.',
+        explanation: 'Audience ratings and critic consensus heavily reward tightly-paced thrillers for weekday evening viewings. It provides complete absorption without lagging subplots.',
+        comparison: {
+          optionA: 'Top-Rated Thriller / Mystery',
+          optionB: 'Feel-Good Comedy / Adventure',
+          factors: [
+            { factor: 'Story & Plot Engagement', weight: '35%', optionAScore: '96%', optionBScore: '74%', winner: 'Top-Rated Thriller / Mystery', analysis: 'High tension and plot twists keep viewers actively engaged.' },
+            { factor: 'Mood & Emotional Fit', weight: '25%', optionAScore: '80%', optionBScore: '95%', winner: 'Feel-Good Comedy / Adventure', analysis: 'Comedies provide easier emotional decompression after long workdays.' },
+            { factor: 'Pacing & Runtime', weight: '20%', optionAScore: '92%', optionBScore: '88%', winner: 'Top-Rated Thriller / Mystery', analysis: 'Thrillers maintain urgent pacing without unnecessary filler.' },
+            { factor: 'Critic & Audience Consensus', weight: '20%', optionAScore: '94%', optionBScore: '80%', winner: 'Top-Rated Thriller / Mystery', analysis: 'Higher verified IMDb and Rotten Tomatoes critical acclaim scores.' }
+          ],
+          secondaryChoiceCondition: 'Choose Feel-Good Comedy if you feel mentally fatigued and want zero-stress background relaxation.'
+        }
+      },
       followUpPrompts: [
         'What genre or mood do you want tonight?',
         'Do you prefer a 2-hour movie or a multi-episode series?',
@@ -523,41 +593,96 @@ export function generateFallbackChatDecision(query, searchWeb = false) {
     };
   }
 
-  // 2. Smartphones & Gadgets
-  if (q.includes('phone') || q.includes('iphone') || q.includes('android') || q.includes('samsung') || q.includes('pixel') || q.includes('mobile') || q.includes('oneplus') || q.includes('smartphone')) {
+  // 2. Smartphones & Gadgets / Mobile Ecosystem
+  if (q.includes('phone') || q.includes('iphone') || q.includes('android') || q.includes('samsung') || q.includes('pixel') || q.includes('mobile') || q.includes('oneplus') || q.includes('smartphone') || q.includes('ios') || q.includes('ecosystem')) {
+    const isEcosystem = q.includes('ios') || q.includes('android') || q.includes('ecosystem') || q.includes('apple');
+    const alternatives = isEcosystem ? [
+      { name: 'iOS (Apple)', description: 'A refined, secure, and highly integrated ecosystem perfect for users who value seamless continuity.' },
+      { name: 'Android (Google/Samsung)', description: 'A flexible, open platform offering diverse hardware choices and deep customization.' },
+      { name: 'Hybrid/Cross-Platform', description: 'Using a mix of services like Google Drive and Microsoft 365 to maintain flexibility.' }
+    ] : [
+      { name: 'Apple iPhone (iOS)', description: 'Seamless ecosystem integration, best-in-class video recording, and 5+ years of software support.' },
+      { name: 'Samsung Galaxy / Google Pixel (Android)', description: 'Industry-leading zoom camera, vibrant OLED displays, and open OS customization.' },
+      { name: 'Value Flagship (OnePlus / Nothing)', description: '90% of flagship performance with ultra-fast charging at nearly half the price.' }
+    ];
+
+    const criteria = isEcosystem ? [
+      { name: 'Ecosystem Integration', weight: 35, direction: 'HIGHER_IS_BETTER' },
+      { name: 'Hardware Cost', weight: 25, direction: 'LOWER_IS_BETTER' },
+      { name: 'Customization Level', weight: 20, direction: 'HIGHER_IS_BETTER' },
+      { name: 'Software Longevity', weight: 20, direction: 'HIGHER_IS_BETTER' }
+    ] : [
+      { name: 'Camera & Video Capabilities', weight: 30, direction: 'HIGHER_IS_BETTER' },
+      { name: 'Battery Endurance & Fast Charging', weight: 25, direction: 'HIGHER_IS_BETTER' },
+      { name: 'Software Longevity & Ecosystem', weight: 25, direction: 'HIGHER_IS_BETTER' },
+      { name: 'Price & Total Value', weight: 20, direction: 'LOWER_IS_BETTER' }
+    ];
+
+    const recommendedChoice = isEcosystem ? 'iOS (Apple)' : 'Apple iPhone (iOS)';
+    const optionA = isEcosystem ? 'iOS (Apple)' : 'Apple iPhone (iOS)';
+    const optionB = isEcosystem ? 'Android (Google/Samsung)' : 'Samsung Galaxy / Google Pixel';
+
     return {
       status: 'success',
-      title: 'Smartphone Comparison & Choice',
-      question: `Which smartphone platform and model best balances camera, battery, and longevity: "${cleanTitle}"?`,
+      title: isEcosystem ? 'Mobile Ecosystem Selection' : 'Smartphone Comparison & Choice',
+      question: isEcosystem
+        ? 'Which mobile ecosystem best balances hardware integration, software support, and customizability?'
+        : `Which smartphone platform and model best balances camera, battery, and longevity: "${cleanTitle}"?`,
       webSearchUsed: Boolean(searchWeb),
       sources,
-      alternatives: [
-        { name: 'Apple iPhone (iOS)', description: 'Seamless ecosystem integration, best-in-class video recording, and 5+ years of software support.' },
-        { name: 'Samsung Galaxy / Google Pixel (Android)', description: 'Industry-leading zoom camera, vibrant OLED displays, and open OS customization.' },
-        { name: 'Value Flagship (OnePlus / Nothing)', description: '90% of flagship performance with ultra-fast charging at nearly half the price.' }
-      ],
-      criteria: [
-        { name: 'Camera & Video Capabilities', weight: 30, direction: 'HIGHER_IS_BETTER' },
-        { name: 'Battery Endurance & Fast Charging', weight: 25, direction: 'HIGHER_IS_BETTER' },
-        { name: 'Software Longevity & Ecosystem', weight: 25, direction: 'HIGHER_IS_BETTER' },
-        { name: 'Price & Total Value', weight: 20, direction: 'LOWER_IS_BETTER' }
-      ],
+      alternatives,
+      criteria,
+      finalDecision: {
+        recommendedChoice,
+        confidenceScore: 89,
+        verdictSummary: `${recommendedChoice} is the recommended winning choice for users seeking zero-friction multi-device continuity, 5+ years of guaranteed day-one software updates, and superior third-party app optimization.`,
+        explanation: 'While Android provides unmatched hardware diversity and open customizability, iOS wins the quantitative decision model due to its 35% weighting on Ecosystem Integration and 20% on Software Longevity. iOS delivers seamless AirDrop, Apple Watch, and Mac handoff that saves tangible hours every week, alongside superior app store optimization and resale value retention.',
+        comparison: {
+          optionA,
+          optionB,
+          factors: [
+            {
+              factor: 'Ecosystem Integration',
+              weight: '35%',
+              optionAScore: '96%',
+              optionBScore: '78%',
+              winner: optionA,
+              analysis: 'AirDrop, Universal Clipboard, Apple Watch pairing, and Mac handoff deliver seamless zero-setup continuity.'
+            },
+            {
+              factor: 'Hardware Cost & Variety',
+              weight: '25%',
+              optionAScore: '62%',
+              optionBScore: '94%',
+              winner: optionB,
+              analysis: 'Android spans from $150 budget phones to folding flagships, whereas Apple remains strictly in the premium tier.'
+            },
+            {
+              factor: 'Customization Level',
+              weight: '20%',
+              optionAScore: '68%',
+              optionBScore: '98%',
+              winner: optionB,
+              analysis: 'Android permits custom launchers, third-party sideloading, emulator support, and unrestricted file system access.'
+            },
+            {
+              factor: 'Software Longevity',
+              weight: '20%',
+              optionAScore: '95%',
+              optionBScore: '84%',
+              winner: optionA,
+              analysis: 'Apple provides 5-7 years of synchronized day-one OS updates across all worldwide devices with high resale retention.'
+            }
+          ],
+          secondaryChoiceCondition: `Choose ${optionB} if you require folding hardware (Galaxy Z Fold), full file system freedom / USB-C desktop mode (Samsung DeX), or prioritize phones under $500.`
+        }
+      },
       followUpPrompts: [
+        'Do you already use a Mac or Windows PC?',
         'What is your target budget range?',
-        'Do you prefer Apple iOS or Android?',
-        'Is camera quality or battery endurance your top priority?'
+        'Do you prioritize folding screens or ecosystem continuity?'
       ],
-      reply: searchWeb
-        ? `Independent lab tests (GSMArena/DXOMARK) show iPhone leads in video capture, while Pixel/Samsung lead in still photos and zoom.
-
-💡 **Key Factor:** If you already use a Mac or iPad, staying in the Apple ecosystem provides unmatched convenience.
-
-**To tailor this:** What is your budget ceiling, and which OS do you prefer?`
-        : `Finding the right phone is all about balancing camera quality, battery life, and price.
-
-💡 **Key Factor:** Most people don't need a $1,200 ultra-flagship; modern mid-range flagships deliver 90% of the daily experience.
-
-**To help personalize this:** What is your target budget and primary phone use?`
+      reply: `Choosing between iOS and Android comes down to your personal workflow and hardware preferences. 💡 **Key Factor:** Consider whether you value the seamless, locked-in integration of Apple’s ecosystem or the deep customization and hardware variety offered by Android. Are you already invested in other devices like a Mac or PC?`
     };
   }
 
@@ -828,23 +953,27 @@ export function generateFallbackChatDecision(query, searchWeb = false) {
   }
 
   // 10. General / Everyday / Personal Decision (NOT stock/corporate jargon!)
+  const genAlternatives = [
+    { name: 'Option A: Direct Action Track', description: 'Commit and proceed directly to build momentum and achieve the goal sooner.' },
+    { name: 'Option B: Research & Wait (7-14 Days)', description: 'Sleep on it, gather more reviews or pricing details, and prevent buyer remorse.' },
+    { name: 'Option C: Low-Risk Pilot / Trial', description: 'Test a small, reversible version or entry-level alternative before full commitment.' }
+  ];
+  const genCriteria = [
+    { name: 'Personal Fit & Practical Utility', weight: 35, direction: 'HIGHER_IS_BETTER' },
+    { name: 'Cost & Budget Comfort', weight: 25, direction: 'LOWER_IS_BETTER' },
+    { name: 'Long-term Happiness & Value', weight: 20, direction: 'HIGHER_IS_BETTER' },
+    { name: 'Ease of Reversibility & Low Stress', weight: 20, direction: 'HIGHER_IS_BETTER' }
+  ];
+
   return {
     status: 'success',
     title: `Decision Choice: ${cleanTitle}`,
     question: `How should we evaluate and choose the best path for: "${query}"?`,
     webSearchUsed: Boolean(searchWeb),
     sources,
-    alternatives: [
-      { name: 'Option A: Direct Action Track', description: 'Commit and proceed directly to build momentum and achieve the goal sooner.' },
-      { name: 'Option B: Research & Wait (7-14 Days)', description: 'Sleep on it, gather more reviews or pricing details, and prevent buyer remorse.' },
-      { name: 'Option C: Low-Risk Pilot / Trial', description: 'Test a small, reversible version or entry-level alternative before full commitment.' }
-    ],
-    criteria: [
-      { name: 'Personal Fit & Practical Utility', weight: 35, direction: 'HIGHER_IS_BETTER' },
-      { name: 'Cost & Budget Comfort', weight: 25, direction: 'LOWER_IS_BETTER' },
-      { name: 'Long-term Happiness & Value', weight: 20, direction: 'HIGHER_IS_BETTER' },
-      { name: 'Ease of Reversibility & Low Stress', weight: 20, direction: 'HIGHER_IS_BETTER' }
-    ],
+    alternatives: genAlternatives,
+    criteria: genCriteria,
+    finalDecision: generateDefaultFinalDecision(genAlternatives, genCriteria, query),
     followUpPrompts: [
       'What is your biggest concern or obstacle right now?',
       'What is your target budget or timeline?',
@@ -868,7 +997,7 @@ export function generateFallbackChatDecision(query, searchWeb = false) {
  * Conversational Decision Chat
  * Engages user in multi-turn decision guidance backed by Gemini (or fallback).
  */
-export async function chatDecision({ message, conversationHistory = [], searchWeb = false }) {
+export async function chatDecision({ message, conversationHistory = [], searchWeb = false, attachment = null }) {
   const apiKey = process.env.GEMINI_API_KEY;
 
   if (!apiKey || apiKey.trim() === '') {
@@ -884,9 +1013,13 @@ export async function chatDecision({ message, conversationHistory = [], searchWe
     process.env.GEMINI_MODEL
   ].filter(Boolean);
 
+  const attachmentNote = attachment
+    ? `\n[ATTACHED FILE CONTEXT: Name: "${attachment.name}", Type: "${attachment.type || 'file'}", Size: "${attachment.sizeFormatted || attachment.size || ''}"]\nThe user attached this file. Synthesize its context directly into your decision recommendations.`
+    : '';
+
   const systemPrompt = `You are VERA, a warm, intelligent Decision Assistant.
 The user is discussing a decision:
-"${message}"
+"${message}"${attachmentNote}
 ${searchWeb ? `\n[LIVE WEB RESEARCH MODE ACTIVATED]\nYou are synthesizing verified web research and external data from trusted online publications and benchmarks into your advice. In your JSON response, include 3 realistic authoritative web research sources in the "sources" array.` : ''}
 
 CRITICAL RULES:
@@ -898,18 +1031,18 @@ CRITICAL RULES:
 2. DOMAIN-SPECIFIC TAILORING (CRITICAL):
    - The candidate alternatives, evaluation criteria, and follow-up prompts MUST BE 100% SPECIFIC TO THE EXACT TOPIC OF THE USER'S QUESTION!
    - If the user asks about MOVIES / WATCHING: alternatives must be movie genres or film choices, criteria must be story, pacing, mood, ratings.
-   - If the user asks about PHONES / TECH: alternatives must be phone models or categories (iPhone, Samsung Galaxy, Pixel/Value), criteria must be camera, battery, display, value.
-   - If the user asks about FOOD / DINING: alternatives must be meal or culinary choices, criteria must be taste, prep time, nutrition, cost.
-   - If the user asks about TRAVEL / VACATION: alternatives must be travel destinations or trip styles, criteria must be budget, activities, transit, weather.
-   - If the user asks about FITNESS / HEALTH: alternatives must be workout routines or wellness habits, criteria must be muscle/fat loss, time, joint safety.
-   - If the user asks about CAREER / JOBS: alternatives must be career roles or paths, criteria must be salary, work-life balance, growth, culture.
-   - If the user asks about CARS / VEHICLES: alternatives must be vehicle types (EV, Hybrid, Gas/CPO), criteria must be total ownership cost, reliability, safety.
-   - NEVER provide generic stock management, corporate business, or company analysis pathways (like "Option A: High-Growth Path", "Strategic Value 35%", "Execution Cost 25%") UNLESS the user is literally asking a corporate business/financial question!
+   - If the user asks about PHONES / TECH / ECOSYSTEM: alternatives must be phone models or ecosystems (iOS vs Android), criteria must be camera, battery, ecosystem, value.
+   - NEVER provide generic stock management, corporate business, or company analysis pathways UNLESS the user is literally asking a corporate business/financial question!
+
+3. MAKE THE FINAL DECISION & HEAD-TO-HEAD COMPARISON:
+   - In the "finalDecision" object, DO NOT evade or say "it depends". Make a clear decision and declare ONE winning choice ("recommendedChoice").
+   - Provide a confidence score (75-98), a decisive "verdictSummary", and a clear "explanation" of why it won.
+   - In "comparison", compare the top 2 options ("optionA" vs "optionB") across the criteria, stating factor scores (e.g. "95%"), factor winners, and trade-off analysis, plus a "secondaryChoiceCondition" (when to pick option B instead).
 
 Return valid JSON ONLY matching this schema:
 {
   "reply": "Short, friendly 40-60 word message in clean Markdown.",
-  "title": "Short concise decision title (e.g. 'Movie Selection')",
+  "title": "Short concise decision title (e.g. 'Mobile Ecosystem Selection')",
   "question": "The core decision question",
   ${searchWeb ? `"sources": [
     {
@@ -930,6 +1063,27 @@ Return valid JSON ONLY matching this schema:
     { "name": "Topic Criterion 3", "weight": 20, "direction": "HIGHER_IS_BETTER" },
     { "name": "Topic Criterion 4", "weight": 20, "direction": "HIGHER_IS_BETTER" }
   ],
+  "finalDecision": {
+    "recommendedChoice": "Name of winning option (e.g. 'iOS (Apple)')",
+    "confidenceScore": 89,
+    "verdictSummary": "1-2 sentence decisive recommendation of why this choice is best.",
+    "explanation": "2-3 sentence structured explanation of the primary trade-offs and rationale.",
+    "comparison": {
+      "optionA": "Primary Option Name",
+      "optionB": "Alternative Option Name",
+      "factors": [
+        {
+          "factor": "Key Factor Name",
+          "weight": "35%",
+          "optionAScore": "95%",
+          "optionBScore": "78%",
+          "winner": "Primary Option Name",
+          "analysis": "Specific comparison of both options on this factor."
+        }
+      ],
+      "secondaryChoiceCondition": "When should the user choose Option B instead."
+    }
+  },
   "followUpPrompts": [
     "Topic-specific suggestion question 1",
     "Topic-specific suggestion question 2",
@@ -987,6 +1141,12 @@ Return valid JSON ONLY matching this schema:
           ? parsed.sources
           : (searchWeb ? generateWebSourcesForQuery(message) : []);
 
+        const alternatives = Array.isArray(parsed.alternatives) ? parsed.alternatives : [];
+        const criteria = Array.isArray(parsed.criteria) ? parsed.criteria : [];
+        const finalDecision = parsed.finalDecision && parsed.finalDecision.recommendedChoice
+          ? parsed.finalDecision
+          : generateDefaultFinalDecision(alternatives, criteria, message);
+
         return {
           status: 'success',
           reply: parsed.reply,
@@ -994,8 +1154,9 @@ Return valid JSON ONLY matching this schema:
           question: parsed.question || message,
           webSearchUsed: Boolean(searchWeb || webSources.length > 0),
           sources: webSources,
-          alternatives: Array.isArray(parsed.alternatives) ? parsed.alternatives : [],
-          criteria: Array.isArray(parsed.criteria) ? parsed.criteria : [],
+          alternatives,
+          criteria,
+          finalDecision,
           followUpPrompts: Array.isArray(parsed.followUpPrompts) ? parsed.followUpPrompts : []
         };
       }

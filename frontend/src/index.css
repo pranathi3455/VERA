@@ -11,6 +11,7 @@
   --color-secondary-text: #5E6882;
   --color-muted-text: #7C849A;
   --color-primary-accent: #7B61FF;
+  --color-accent-hover: #6949F8;
   --color-secondary-accent: #6366F1;
   --color-soft-accent: #EEF0FD;
   --color-border: #D5DAEA;
@@ -24,11 +25,52 @@
   --color-info: #6366F1;
 }
 
+html.dark,
+body.dark,
+.dark,
+[data-theme="dark"] {
+  --color-page: #0B0F19;
+  --color-secondary-bg: #111827;
+  --color-surface: #151D30;
+  --color-surface-elevated: #1E293B;
+  --color-primary-text: #F8FAFC;
+  --color-secondary-text: #94A3B8;
+  --color-muted-text: #64748B;
+  --color-primary-accent: #7B61FF;
+  --color-accent-hover: #9078FF;
+  --color-secondary-accent: #6366F1;
+  --color-soft-accent: rgba(123, 97, 255, 0.2);
+  --color-border: #334155;
+  --color-subtle-border: #1E293B;
+  --color-success: #10B981;
+  --color-success-bg: rgba(16, 185, 129, 0.15);
+  --color-warning: #F59E0B;
+  --color-warning-bg: rgba(245, 158, 11, 0.15);
+  --color-danger: #EF4444;
+  --color-danger-bg: rgba(239, 68, 68, 0.15);
+  --color-info: #38BDF8;
+}
+
+/* Background Opacity utility fallbacks */
+.bg-surface-elevated\/90,
+.bg-surface-elevated\/80 {
+  background-color: var(--color-surface-elevated) !important;
+}
+
+.bg-surface\/70,
+.bg-surface\/50 {
+  background-color: var(--color-surface) !important;
+}
+
+.bg-secondary-bg\/50 {
+  background-color: var(--color-secondary-bg) !important;
+}
+
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
   margin: 0;
   padding: 0;
-  background-color: #EEF2FB;
+  background-color: var(--color-page);
   color: var(--color-primary-text);
   background-image: 
     radial-gradient(at 10% 10%, rgba(200, 210, 255, 0.5) 0px, transparent 50%),
@@ -36,6 +78,238 @@ body {
     radial-gradient(at 50% 85%, rgba(210, 220, 255, 0.4) 0px, transparent 55%);
   background-attachment: fixed;
   min-height: 100vh;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+html.dark body,
+body.dark {
+  background-color: #0B0F19 !important;
+  color: #F8FAFC !important;
+  background-image: 
+    radial-gradient(at 10% 10%, rgba(30, 27, 75, 0.45) 0px, transparent 50%),
+    radial-gradient(at 90% 15%, rgba(49, 46, 129, 0.35) 0px, transparent 50%),
+    radial-gradient(at 50% 85%, rgba(30, 27, 75, 0.3) 0px, transparent 55%) !important;
+}
+
+/* Global Structural Layout Overrides for Dark Mode */
+html.dark,
+html[data-theme="dark"],
+body.dark,
+.dark {
+  background-color: #0B0F19 !important;
+  color: #F8FAFC !important;
+}
+
+html.dark body,
+body.dark {
+  background-color: #0B0F19 !important;
+  color: #F8FAFC !important;
+  background-image: 
+    radial-gradient(at 10% 10%, rgba(30, 27, 75, 0.6) 0px, transparent 50%),
+    radial-gradient(at 90% 15%, rgba(49, 46, 129, 0.5) 0px, transparent 50%),
+    radial-gradient(at 50% 85%, rgba(30, 27, 75, 0.4) 0px, transparent 55%) !important;
+}
+
+html.dark aside,
+.dark aside {
+  background-color: #0F172A !important;
+  border-color: #1E293B !important;
+}
+
+html.dark header,
+.dark header {
+  background-color: #0F172A !important;
+  border-color: #1E293B !important;
+}
+
+html.dark footer,
+.dark footer {
+  background-color: #0F172A !important;
+  border-color: #1E293B !important;
+}
+
+/* Entire Application Canvas & Page Containers */
+html.dark .bg-page,
+html.dark [class*="bg-page"],
+.dark .bg-page {
+  background-color: #0B0F19 !important;
+  color: #F8FAFC !important;
+}
+
+/* Surface containers, elevated panels, and cards (Settings, Workspace, Dashboard) */
+html.dark .bg-surface-elevated,
+html.dark [class*="bg-surface-elevated"],
+html.dark .bg-white,
+html.dark [class*="bg-white"],
+.dark .bg-surface-elevated,
+.dark [class*="bg-surface-elevated"],
+.dark .bg-white,
+.dark [class*="bg-white"] {
+  background-color: #1E293B !important;
+  color: #F8FAFC !important;
+}
+
+/* Secondary surfaces, buttons, and sub-cards */
+html.dark .bg-surface,
+html.dark [class*="bg-surface"],
+html.dark .bg-secondary-bg,
+html.dark [class*="bg-secondary-bg"],
+.dark .bg-surface,
+.dark [class*="bg-surface"],
+.dark .bg-secondary-bg {
+  background-color: #151D30 !important;
+}
+
+/* All text colors in dark mode */
+html.dark .text-vera-primary,
+.dark .text-vera-primary {
+  color: #F8FAFC !important;
+}
+
+html.dark .text-vera-secondary,
+.dark .text-vera-secondary {
+  color: #94A3B8 !important;
+}
+
+html.dark .text-vera-muted,
+.dark .text-vera-muted {
+  color: #64748B !important;
+}
+
+/* All borders in dark mode */
+html.dark .border-vera-border,
+html.dark .border-vera-border-subtle,
+.dark .border-vera-border,
+.dark .border-vera-border-subtle {
+  border-color: #334155 !important;
+}
+
+/* Soft accent pill and active states in dark mode */
+html.dark .bg-vera-accent-soft,
+.dark .bg-vera-accent-soft {
+  background-color: rgba(123, 97, 255, 0.22) !important;
+}
+
+html.dark .bg-white\/80,
+html.dark .bg-white\/70,
+html.dark .bg-white\/90,
+.dark .bg-white\/80,
+.dark .bg-white\/70,
+.dark .bg-white\/90 {
+  background-color: rgba(30, 41, 59, 0.95) !important;
+}
+
+html.dark .border-\[\#E2E6F5\],
+html.dark .border-\[\#F0F2FA\],
+html.dark .border-\[\#D5DAEA\],
+html.dark .border-\[\#DDD6FE\],
+.dark .border-\[\#E2E6F5\],
+.dark .border-\[\#F0F2FA\],
+.dark .border-\[\#D5DAEA\],
+.dark .border-\[\#DDD6FE\] {
+  border-color: #334155 !important;
+}
+
+html.dark .divide-\[\#F0F2FA\] > * + *,
+.dark .divide-\[\#F0F2FA\] > * + * {
+  border-color: #334155 !important;
+}
+
+html.dark .text-\[\#17213D\],
+.dark .text-\[\#17213D\] {
+  color: var(--color-primary-text) !important;
+}
+
+html.dark .text-\[\#5E6882\],
+html.dark .text-\[\#475569\],
+html.dark .text-\[\#334155\],
+.dark .text-\[\#5E6882\],
+.dark .text-\[\#475569\],
+.dark .text-\[\#334155\] {
+  color: var(--color-secondary-text) !important;
+}
+
+html.dark .text-\[\#7C849A\],
+html.dark .text-\[\#8C95AA\],
+html.dark .text-\[\#A0ABBB\],
+.dark .text-\[\#7C849A\],
+.dark .text-\[\#8C95AA\],
+.dark .text-\[\#A0ABBB\] {
+  color: var(--color-muted-text) !important;
+}
+
+html.dark .bg-\[\#F8F9FE\],
+html.dark .bg-\[\#F4F6FD\],
+html.dark .bg-\[\#EEF2FB\],
+.dark .bg-\[\#F8F9FE\],
+.dark .bg-\[\#F4F6FD\],
+.dark .bg-\[\#EEF2FB\] {
+  background-color: var(--color-surface) !important;
+}
+
+html.dark .bg-\[\#EEF0FD\],
+.dark .bg-\[\#EEF0FD\] {
+  background-color: var(--color-soft-accent) !important;
+}
+
+/* Inputs, textareas, selects */
+html.dark input:not([type="checkbox"]):not([type="radio"]),
+html.dark textarea,
+html.dark select,
+.dark input:not([type="checkbox"]):not([type="radio"]),
+.dark textarea,
+.dark select {
+  background-color: #151D30 !important;
+  border-color: #334155 !important;
+  color: #F8FAFC !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder,
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #64748B !important;
+}
+
+/* Hover states */
+html.dark .hover\:bg-\[\#F8F9FE\]:hover,
+html.dark .hover\:bg-\[\#F4F6FD\]:hover,
+.dark .hover\:bg-\[\#F8F9FE\]:hover,
+.dark .hover\:bg-\[\#F4F6FD\]:hover {
+  background-color: #1E293B !important;
+}
+
+html.dark .hover\:bg-\[\#EEF0FD\]:hover,
+.dark .hover\:bg-\[\#EEF0FD\]:hover {
+  background-color: rgba(123, 97, 255, 0.25) !important;
+}
+
+/* VERA Pro card in dark mode */
+html.dark .from-\[\#F5F3FF\],
+.dark .from-\[\#F5F3FF\] {
+  background: linear-gradient(135deg, #1E1B4B 0%, #0F172A 100%) !important;
+  border-color: #312E81 !important;
+}
+
+/* Reduced motion preference */
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+/* Compact density preference */
+.density-compact .p-6 {
+  padding: 1rem !important;
+}
+.density-compact .py-6 {
+  padding-top: 1rem !important;
+  padding-bottom: 1rem !important;
+}
+.density-compact .space-y-6 > * + * {
+  margin-top: 1rem !important;
 }
 
 /* Subtle custom scrollbar */
@@ -137,3 +411,73 @@ body {
 .animate-orbit-spin {
   animation: orbitSpin 20s linear infinite;
 }
+
+/* Hero Motion Stage Theme Styles */
+.hero-motion-stage {
+  background: linear-gradient(135deg, #EEF2FB 0%, #F3F6FD 50%, #E9EEFA 100%);
+}
+html.dark .hero-motion-stage,
+html[data-theme="dark"] .hero-motion-stage,
+body.dark .hero-motion-stage,
+.dark .hero-motion-stage {
+  background: linear-gradient(135deg, #13192E 0%, #171F38 50%, #0F1426 100%) !important;
+}
+
+.hero-glass-card-front {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 8px 24px rgba(123, 97, 255, 0.22);
+}
+html.dark .hero-glass-card-front,
+html[data-theme="dark"] .hero-glass-card-front,
+body.dark .hero-glass-card-front,
+.dark .hero-glass-card-front {
+  background: rgba(30, 37, 66, 0.88) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5) !important;
+}
+
+.hero-glass-card-back {
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+html.dark .hero-glass-card-back,
+html[data-theme="dark"] .hero-glass-card-back,
+body.dark .hero-glass-card-back,
+.dark .hero-glass-card-back {
+  background: rgba(30, 37, 66, 0.5) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Sidebar Themed Cosmic Background */
+.sidebar-themed {
+  background: linear-gradient(180deg, #F0F4FD 0%, #E9F0FC 25%, #E4ECFB 60%, #DEE7F8 100%) !important;
+}
+html.dark .sidebar-themed,
+html[data-theme="dark"] .sidebar-themed,
+body.dark .sidebar-themed,
+.dark .sidebar-themed {
+  background: linear-gradient(180deg, #0B1020 0%, #0E152B 40%, #111B35 100%) !important;
+}
+
+/* Entire Application Canvas Gradient Background */
+.app-canvas {
+  background-color: #EEF2FB;
+  background-image: 
+    radial-gradient(at 10% 10%, rgba(200, 210, 255, 0.5) 0px, transparent 50%),
+    radial-gradient(at 90% 15%, rgba(220, 205, 255, 0.45) 0px, transparent 50%),
+    radial-gradient(at 50% 85%, rgba(210, 220, 255, 0.4) 0px, transparent 55%);
+  background-attachment: fixed;
+}
+html.dark .app-canvas,
+html[data-theme="dark"] .app-canvas,
+body.dark .app-canvas,
+.dark .app-canvas {
+  background-color: #0B0F19 !important;
+  background-image: 
+    radial-gradient(at 10% 10%, rgba(30, 27, 75, 0.55) 0px, transparent 50%),
+    radial-gradient(at 90% 15%, rgba(49, 46, 129, 0.45) 0px, transparent 50%),
+    radial-gradient(at 50% 85%, rgba(30, 27, 75, 0.35) 0px, transparent 55%) !important;
+}
+
+

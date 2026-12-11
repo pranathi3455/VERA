@@ -19,17 +19,23 @@ import Card from '../components/common/Card';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
 import { useAuth } from '../context/AuthContext';
+import { useSettings } from '../context/SettingsContext';
 import { decisionService } from '../services/decisionService';
 import { formatUserErrorMessage } from '../utils/errorHandler';
+import { Loader2, Cloud, Check } from 'lucide-react';
 
 export default function CreateDecisionPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const { token } = useAuth();
+  const { autoSaveEnabled } = useSettings();
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [submitError, setSubmitError] = useState(null);
+  const [autoSaveStatus, setAutoSaveStatus] = useState(autoSaveEnabled ? 'saved' : 'disabled');
+  const autoSaveTimerRef = React.useRef(null);
+  const isSavingRef = React.useRef(false);
 
   // Step 1: Question State
   const [questionData, setQuestionData] = useState({
@@ -91,6 +97,37 @@ export default function CreateDecisionPage() {
     }
   }, [location.state, searchParams]);
 
+  // Auto-save draft effect
+  useEffect(() => {
+    if (!autoSaveEnabled) {
+      setAutoSaveStatus('disabled');
+      return;
+    }
+
+    if (!questionData.title && !questionData.question) return;
+
+    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+
+    setAutoSaveStatus('saving');
+    autoSaveTimerRef.current = setTimeout(() => {
+      try {
+        localStorage.setItem('vera_decision_draft', JSON.stringify({
+          questionData,
+          criteria,
+          alternatives,
+          currentStep,
+          updatedAt: Date.now()
+        }));
+        setAutoSaveStatus('saved');
+      } catch {
+        setAutoSaveStatus('error');
+      }
+    }, 1200);
+
+    return () => {
+      if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+    };
+  }, [autoSaveEnabled, questionData, criteria, alternatives, currentStep]);
 
   const steps = [
     { number: 1, label: '01', title: 'Question', icon: HelpCircle },
@@ -203,7 +240,33 @@ export default function CreateDecisionPage() {
         </span>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <h1 className="text-xl sm:text-2xl font-semibold text-vera-primary">CREATE NEW DECISION</h1>
-          <Badge variant="accent" size="sm">Step {currentStep} of 4</Badge>
+          <div className="flex items-center gap-2">
+            {autoSaveEnabled ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface border border-vera-border text-[11px] font-medium">
+                {autoSaveStatus === 'saving' ? (
+                  <>
+                    <Loader2 className="w-3 h-3 text-vera-accent animate-spin" />
+                    <span className="text-vera-secondary">Auto-saving...</span>
+                  </>
+                ) : autoSaveStatus === 'error' ? (
+                  <>
+                    <Cloud className="w-3 h-3 text-vera-danger" />
+                    <span className="text-vera-danger font-semibold">Save failed</span>
+                  </>
+                ) : (
+                  <>
+                    <Check className="w-3 h-3 text-vera-success" />
+                    <span className="text-vera-success font-semibold">Auto-saved</span>
+                  </>
+                )}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-vera-border text-[11px] text-vera-muted">
+                Auto-save off
+              </span>
+            )}
+            <Badge variant="accent" size="sm">Step {currentStep} of 4</Badge>
+          </div>
         </div>
         <p className="text-xs sm:text-sm text-vera-secondary mt-1">
           Formulate your query, configure normalized criteria weights, and declare candidate alternatives.

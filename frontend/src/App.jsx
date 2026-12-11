@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './layouts/Layout';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import OnboardingPage from './pages/OnboardingPage';
+import VerifyOtpPage from './pages/VerifyOtpPage';
+import AuthCallbackPage from './pages/AuthCallbackPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
 import DashboardPage from './pages/DashboardPage';
 import ExplorePage from './pages/ExplorePage';
 import DecisionsPage from './pages/DecisionsPage';
@@ -18,18 +21,24 @@ import HelpPage from './pages/HelpPage';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import { AuthProvider } from './context/AuthContext';
+import { SettingsProvider } from './context/SettingsContext';
 import { ChatProvider } from './context/ChatContext';
 
 export default function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
-        <ChatProvider>
-          <Routes>
+        <SettingsProvider>
+          <ChatProvider>
+            <Routes>
           {/* Standalone Authentication & Onboarding Routes */}
           <Route path="login" element={<LoginPage />} />
           <Route path="register" element={<RegisterPage />} />
+          <Route path="verify-otp" element={<VerifyOtpPage />} />
+          <Route path="auth/callback" element={<AuthCallbackPage />} />
+          <Route path="reset-password" element={<ResetPasswordPage />} />
           <Route path="onboarding" element={<OnboardingPage />} />
+
 
           {/* Authenticated Workspace with Persistent Sidebar & Top Header */}
           <Route path="/" element={<Layout />}>
@@ -52,7 +61,8 @@ export default function App() {
             </Route>
           </Route>
         </Routes>
-        </ChatProvider>
+          </ChatProvider>
+        </SettingsProvider>
       </AuthProvider>
     </ErrorBoundary>
   );

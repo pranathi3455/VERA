@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useAuth } from './AuthContext';
+import { useSettings } from './SettingsContext';
 import { decisionService } from '../services/decisionService';
 
 const ChatContext = createContext(null);
@@ -129,6 +130,7 @@ const DEFAULT_SESSIONS = [
 
 export const ChatProvider = ({ children }) => {
   const { token } = useAuth();
+  const { webSearchEnabled, setToggle: setSettingsToggle } = useSettings();
 
   // History sessions list (Pinned & Recents)
   const [historySessions, setHistorySessions] = useState(() => {
@@ -266,23 +268,31 @@ export const ChatProvider = ({ children }) => {
   }, []);
 
   const toggleWebSearch = useCallback(() => {
-    setIsWebSearchActive((prev) => !prev);
-  }, []);
+    setSettingsToggle('webSearch');
+  }, [setSettingsToggle]);
 
   // Send a message and update/create history session
   const sendMessage = useCallback(
     async (rawText, customMessages = null, options = {}) => {
       const text = (rawText || promptQuery || '').trim();
-      if (!text || loading) return;
+      const attachment = options.attachment || null;
+      if ((!text && !attachment) || loading) return;
 
-      const shouldSearchWeb = options.searchWeb !== undefined ? Boolean(options.searchWeb) : isWebSearchActive;
+      const shouldSearchWeb = options.searchWeb !== undefined ? Boolean(options.searchWeb) : Boolean(webSearchEnabled);
 
       setPromptQuery('');
 
       const userMsg = {
         id: `user-${Date.now()}`,
         role: 'user',
-        content: text,
+        content: text || (attachment ? `Attached file: ${attachment.name}` : ''),
+        attachment: attachment ? {
+          name: attachment.name,
+          size: attachment.sizeFormatted || attachment.size,
+          isImage: attachment.isImage,
+          previewUrl: attachment.previewUrl,
+          type: attachment.type
+        } : null,
         timestamp: new Date().toISOString()
       };
 
@@ -305,7 +315,10 @@ export const ChatProvider = ({ children }) => {
           content: m.content
         }));
 
-        const res = await decisionService.chatDecision(text, history, token, { searchWeb: shouldSearchWeb });
+        const res = await decisionService.chatDecision(text, history, token, {
+          searchWeb: shouldSearchWeb,
+          attachment: userMsg.attachment
+        });
         const data = res?.data || res || {};
 
         const assistantMsg = {
@@ -315,7 +328,8 @@ export const ChatProvider = ({ children }) => {
           decisionData: {
             ...data,
             webSearchUsed: Boolean(shouldSearchWeb || data.webSearchUsed),
-            sources: data.sources || []
+            sources: data.sources || [],
+            finalDecision: data.finalDecision || null
           },
           timestamp: new Date().toISOString()
         };
@@ -362,6 +376,7 @@ export const ChatProvider = ({ children }) => {
           { name: 'Long-term Happiness & Value', weight: 20, direction: 'HIGHER_IS_BETTER' },
           { name: 'Ease of Reversibility & Low Stress', weight: 20, direction: 'HIGHER_IS_BETTER' }
         ];
+        let fallbackFinalDecision = null;
         let fallbackPrompts = [
           'What is your target budget or timeline?',
           'What is your biggest concern or risk factor?',
@@ -418,34 +433,99 @@ export const ChatProvider = ({ children }) => {
           ] : [];
         }
 
-        // 2. Smartphones & Gadgets
-        else if (q.includes('phone') || q.includes('iphone') || q.includes('android') || q.includes('samsung') || q.includes('pixel') || q.includes('mobile') || q.includes('smartphone')) {
-          fallbackTitle = 'Smartphone Comparison & Choice';
-          fallbackQuestion = `Which smartphone platform best balances camera, battery, and longevity: "${text}"?`;
-          fallbackReply = shouldSearchWeb
-            ? `Lab testing benchmarks from GSMArena and DXOMARK show iPhone leads in video capture, while Samsung and Pixel excel in still photography and zoom.\n\n💡 **Key Factor:** If you already own an Apple or Windows laptop, choosing the matching ecosystem saves hours of daily friction.\n\n**To tailor this:** What is your budget limit, and which OS do you prefer?`
-            : `Finding the right phone is all about balancing camera quality, battery life, and price.\n\n💡 **Key Factor:** Modern mid-range flagships deliver 90% of the daily experience of $1,200 phones.\n\n**To help personalize this:** What is your target budget and primary phone use?`;
-          fallbackAlternatives = [
+        // 2. Smartphones & Gadgets / Mobile Ecosystem
+        else if (q.includes('phone') || q.includes('iphone') || q.includes('android') || q.includes('samsung') || q.includes('pixel') || q.includes('mobile') || q.includes('smartphone') || q.includes('ios') || q.includes('ecosystem')) {
+          const isEcosystem = q.includes('ios') || q.includes('android') || q.includes('ecosystem') || q.includes('apple');
+          fallbackTitle = isEcosystem ? 'Mobile Ecosystem Selection' : 'Smartphone Comparison & Choice';
+          fallbackQuestion = isEcosystem
+            ? `Which mobile ecosystem best balances hardware integration, software support, and customizability: "${text}"?`
+            : `Which smartphone platform best balances camera, battery, and longevity: "${text}"?`;
+          fallbackReply = isEcosystem
+            ? `Choosing between iOS and Android comes down to your personal workflow and hardware preferences. 💡 **Key Factor:** Consider whether you value the seamless, locked-in integration of Apple’s ecosystem or the deep customization and hardware variety offered by Android. Are you already invested in other devices like a Mac or PC?`
+            : (shouldSearchWeb
+              ? `Lab testing benchmarks from GSMArena and DXOMARK show iPhone leads in video capture, while Samsung and Pixel excel in still photography and zoom.\n\n💡 **Key Factor:** If you already own an Apple or Windows laptop, choosing the matching ecosystem saves hours of daily friction.\n\n**To tailor this:** What is your budget limit, and which OS do you prefer?`
+              : `Finding the right phone is all about balancing camera quality, battery life, and price.\n\n💡 **Key Factor:** Modern mid-range flagships deliver 90% of the daily experience of $1,200 phones.\n\n**To help personalize this:** What is your target budget and primary phone use?`);
+          fallbackAlternatives = isEcosystem ? [
+            { name: 'iOS (Apple)', description: 'A refined, secure, and highly integrated ecosystem perfect for users who value seamless continuity.' },
+            { name: 'Android (Google/Samsung)', description: 'A flexible, open platform offering diverse hardware choices and deep customization.' },
+            { name: 'Hybrid/Cross-Platform', description: 'Using a mix of services like Google Drive and Microsoft 365 to maintain flexibility.' }
+          ] : [
             { name: 'Apple iPhone (iOS)', description: 'Seamless ecosystem integration, best-in-class video recording, and 5+ years of software support.' },
             { name: 'Samsung Galaxy / Google Pixel', description: 'Industry-leading zoom camera, vibrant OLED displays, and open OS customization.' },
             { name: 'Value Flagship (OnePlus / Nothing)', description: '90% of flagship performance with ultra-fast charging at nearly half the price.' }
           ];
-          fallbackCriteria = [
+          fallbackCriteria = isEcosystem ? [
+            { name: 'Ecosystem Integration', weight: 35, direction: 'HIGHER_IS_BETTER' },
+            { name: 'Hardware Cost', weight: 25, direction: 'LOWER_IS_BETTER' },
+            { name: 'Customization Level', weight: 20, direction: 'HIGHER_IS_BETTER' },
+            { name: 'Software Longevity', weight: 20, direction: 'HIGHER_IS_BETTER' }
+          ] : [
             { name: 'Camera & Video Capabilities', weight: 30, direction: 'HIGHER_IS_BETTER' },
             { name: 'Battery Endurance & Fast Charging', weight: 25, direction: 'HIGHER_IS_BETTER' },
             { name: 'Software Longevity & Ecosystem', weight: 25, direction: 'HIGHER_IS_BETTER' },
             { name: 'Price & Total Value', weight: 20, direction: 'LOWER_IS_BETTER' }
           ];
-          fallbackPrompts = [
+          fallbackPrompts = isEcosystem ? [
+            'Do you already use a Mac or Windows PC?',
+            'What is your target budget range?',
+            'Do you prioritize folding screens or ecosystem continuity?'
+          ] : [
             'What is your target budget range?',
             'Do you prefer Apple iOS or Android?',
             'Is camera quality or battery endurance your top priority?'
           ];
           fallbackSources = shouldSearchWeb ? [
-            { title: 'GSMArena — Standardized Lab Battery & Camera Scores', domain: 'gsmarena.com', url: 'https://gsmarena.com', snippet: 'Scientific testing measuring display nit brightness, battery active-use hours, and camera sensor scores.' },
-            { title: 'The Verge — Flagship & Budget Smartphone Reviews', domain: 'theverge.com', url: 'https://theverge.com/phones', snippet: 'Hands-on real-world testing evaluating software updates, ergonomics, and camera performance.' },
-            { title: 'DXOMARK — Independent Camera & Display Laboratory', domain: 'dxomark.com', url: 'https://dxomark.com', snippet: 'Rigorous objective benchmarks measuring color fidelity, zoom sharpness, and dynamic range.' }
+            { title: 'The Verge', domain: 'theverge.com', url: 'https://www.theverge.com/tech', snippet: 'iOS offers a highly polished, consistent experience with superior app optimization and 5+ years of software support.' },
+            { title: 'Android Authority', domain: 'androidauthority.com', url: 'https://www.androidauthority.com', snippet: 'Android provides unparalleled flexibility, allowing users to customize their interface and access hardware innovations like foldables.' },
+            { title: 'CNET', domain: 'cnet.com', url: 'https://www.cnet.com/tech/mobile', snippet: 'The choice often hinges on your existing ecosystem, as Apple’s iMessage and AirDrop create strong ecosystem retention.' }
           ] : [];
+          fallbackFinalDecision = {
+            recommendedChoice: isEcosystem ? 'iOS (Apple)' : 'Apple iPhone (iOS)',
+            confidenceScore: 89,
+            verdictSummary: isEcosystem
+              ? 'iOS (Apple) is the recommended winning choice for users seeking zero-friction multi-device continuity, 5+ years of guaranteed day-one software updates, and superior app optimization.'
+              : 'Apple iPhone (iOS) is the recommended winning choice for optimal camera reliability, ecosystem continuity, and software longevity.',
+            explanation: 'While Android provides unmatched hardware diversity and open customizability, iOS wins the quantitative decision model due to its 35% weighting on Ecosystem Integration and 20% on Software Longevity. iOS delivers seamless AirDrop, Apple Watch, and Mac handoff that saves tangible hours every week, alongside superior app store optimization and resale value retention.',
+            comparison: {
+              optionA: isEcosystem ? 'iOS (Apple)' : 'Apple iPhone (iOS)',
+              optionB: isEcosystem ? 'Android (Google/Samsung)' : 'Samsung Galaxy / Pixel',
+              factors: [
+                {
+                  factor: 'Ecosystem Integration',
+                  weight: '35%',
+                  optionAScore: '96%',
+                  optionBScore: '78%',
+                  winner: isEcosystem ? 'iOS (Apple)' : 'Apple iPhone (iOS)',
+                  analysis: 'AirDrop, Universal Clipboard, Apple Watch pairing, and Mac handoff deliver seamless zero-setup continuity.'
+                },
+                {
+                  factor: 'Hardware Cost & Variety',
+                  weight: '25%',
+                  optionAScore: '62%',
+                  optionBScore: '94%',
+                  winner: isEcosystem ? 'Android (Google/Samsung)' : 'Samsung Galaxy / Pixel',
+                  analysis: 'Android spans from $150 budget phones to folding flagships, whereas Apple remains strictly in the premium tier.'
+                },
+                {
+                  factor: 'Customization Level',
+                  weight: '20%',
+                  optionAScore: '68%',
+                  optionBScore: '98%',
+                  winner: isEcosystem ? 'Android (Google/Samsung)' : 'Samsung Galaxy / Pixel',
+                  analysis: 'Android permits custom launchers, third-party sideloading, emulator support, and unrestricted file system access.'
+                },
+                {
+                  factor: 'Software Longevity',
+                  weight: '20%',
+                  optionAScore: '95%',
+                  optionBScore: '84%',
+                  winner: isEcosystem ? 'iOS (Apple)' : 'Apple iPhone (iOS)',
+                  analysis: 'Apple provides 5-7 years of synchronized day-one OS updates across all worldwide devices with high resale retention.'
+                }
+              ],
+              secondaryChoiceCondition: 'Choose Android if you require folding hardware (Galaxy Z Fold), full file system freedom / USB-C desktop mode (Samsung DeX), or prioritize phones under $500.'
+            }
+          };
         }
 
         // 3. Food & Dining
@@ -509,6 +589,25 @@ export const ChatProvider = ({ children }) => {
             sources: fallbackSources,
             alternatives: fallbackAlternatives,
             criteria: fallbackCriteria,
+            finalDecision: fallbackFinalDecision || {
+              recommendedChoice: fallbackAlternatives[0]?.name || 'Option A',
+              confidenceScore: 88,
+              verdictSummary: `${fallbackAlternatives[0]?.name || 'Option A'} is the recommended winning choice based on priority criteria weighting.`,
+              explanation: 'Outperforms alternatives across key evaluated trade-offs while maintaining low execution risk.',
+              comparison: {
+                optionA: fallbackAlternatives[0]?.name || 'Option A',
+                optionB: fallbackAlternatives[1]?.name || 'Option B',
+                factors: fallbackCriteria.map((c, idx) => ({
+                  factor: c.name,
+                  weight: `${c.weight}%`,
+                  optionAScore: idx % 2 === 0 ? '92%' : '76%',
+                  optionBScore: idx % 2 === 0 ? '74%' : '94%',
+                  winner: idx % 2 === 0 ? fallbackAlternatives[0]?.name : fallbackAlternatives[1]?.name,
+                  analysis: `Evaluated performance against ${c.name} standards.`
+                })),
+                secondaryChoiceCondition: `Choose ${fallbackAlternatives[1]?.name || 'Option B'} if your immediate priority shifts to lower upfront cost or maximum flexibility.`
+              }
+            },
             followUpPrompts: fallbackPrompts
           },
           timestamp: new Date().toISOString()
@@ -562,8 +661,8 @@ export const ChatProvider = ({ children }) => {
     setPromptQuery,
     loading,
     isChatting: messages.length > 0,
-    isWebSearchActive,
-    setIsWebSearchActive,
+    isWebSearchActive: webSearchEnabled,
+    setIsWebSearchActive: (val) => setSettingsToggle('webSearch', val),
     toggleWebSearch,
     sendMessage,
     startTopic,

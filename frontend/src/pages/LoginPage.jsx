@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Eye,
   EyeOff,
@@ -12,89 +12,15 @@ import {
   User
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { authService } from '../services/authService';
 import { formatUserErrorMessage } from '../utils/errorHandler';
 import VeraParticleEngine from '../components/intro/VeraParticleEngine';
-
-// Scenic Eiffel Tower Avatar matching user's Google profile photo
-function ScenicAvatar() {
-  return (
-    <div
-      className="w-8 h-8 rounded-full overflow-hidden shrink-0 border border-white/20 shadow-sm relative bg-[#74b9ff] flex items-center justify-center"
-      style={{ width: '32px', height: '32px', minWidth: '32px', minHeight: '32px' }}
-    >
-      <svg viewBox="0 0 40 40" style={{ width: '32px', height: '32px' }}>
-        <defs>
-          <linearGradient id="eiffelSky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#6bb5ff" />
-            <stop offset="65%" stopColor="#c5e3ff" />
-            <stop offset="100%" stopColor="#4a934a" />
-          </linearGradient>
-        </defs>
-        <rect width="40" height="40" fill="url(#eiffelSky)" />
-        <ellipse cx="20" cy="40" rx="22" ry="5" fill="#2d6a4f" />
-        <line x1="20" y1="5" x2="20" y2="12" stroke="#2c3e50" strokeWidth="1.2" strokeLinecap="round" />
-        <rect x="19.2" y="12" width="1.6" height="3" fill="#2c3e50" />
-        <polygon points="19,15 21,15 22,22 18,22" fill="#2c3e50" />
-        <rect x="17" y="22" width="6" height="1.4" fill="#2c3e50" />
-        <polygon points="18,23.5 22,23.5 25,37 22.5,37 21,30 19,30 17.5,37 15,37" fill="#2c3e50" />
-        <path d="M18.5 37 Q 20 28.5 21.5 37 Z" fill="#c5e3ff" />
-      </svg>
-    </div>
-  );
-}
-
-// User's exact Google accounts from uploaded screenshot
-const GOOGLE_ACCOUNTS_PRESETS = [
-  {
-    name: 'Pranathi Gudepu',
-    email: 'pranathigudepu@gmail.com',
-    avatarLetter: 'P',
-    color: '#0B57D0',
-    isScenic: false
-  },
-  {
-    name: 'Pranathi Gudepu',
-    email: 'pranathigudepu60@gmail.com',
-    avatarLetter: 'P',
-    color: '#0F5223',
-    isScenic: false
-  },
-  {
-    name: 'pranathi Gudepu',
-    email: 'pranathi252106@gmail.com',
-    avatarLetter: 'p',
-    color: '#7B1FA2',
-    isScenic: false
-  },
-  {
-    name: 'Vasista Sri Kalyan',
-    email: 'vskvasista@gmail.com',
-    avatarLetter: 'V',
-    color: '#4285F4',
-    isScenic: true
-  },
-  {
-    name: '',
-    email: 'preethi252106@gmail.com',
-    avatarLetter: 'p',
-    color: '#4A148C',
-    isScenic: false
-  },
-  {
-    name: 'preethi',
-    email: 'preethii1505@gmail.com',
-    avatarLetter: 'p',
-    color: '#A0410D',
-    isScenic: false
-  }
-];
+import GoogleAccountChooserModal from '../components/auth/GoogleAccountChooserModal';
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { login, loginWithGoogle, isAuthenticated, authNotice, clearAuthNotice } = useAuth();
-
-  // Navigation mode: 'LOGIN' | 'GOOGLE_ACCOUNTS'
-  const [mode, setMode] = useState('LOGIN');
 
   // Form states
   const [formData, setFormData] = useState({
@@ -106,42 +32,13 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [successNotice, setSuccessNotice] = useState(null);
+  const [isGoogleModalOpen, setIsGoogleModalOpen] = useState(false);
 
-  // Real Google Accounts list
-  const [savedGoogleAccounts, setSavedGoogleAccounts] = useState(() => {
-    try {
-      const stored = localStorage.getItem('vera_saved_google_accounts');
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const map = new Map();
-          GOOGLE_ACCOUNTS_PRESETS.forEach((a) => map.set(a.email.toLowerCase(), a));
-          parsed.forEach((a) => {
-            if (map.has(a.email.toLowerCase())) {
-              map.set(a.email.toLowerCase(), { ...map.get(a.email.toLowerCase()), ...a });
-            } else {
-              map.set(a.email.toLowerCase(), a);
-            }
-          });
-          return Array.from(map.values());
-        }
-      }
-    } catch {
-      // Ignore parse errors
-    }
-    return GOOGLE_ACCOUNTS_PRESETS;
-  });
-
-  const [newGoogleEmail, setNewGoogleEmail] = useState('');
-  const [newGoogleName, setNewGoogleName] = useState('');
-  const [showAddAccountForm, setShowAddAccountForm] = useState(false);
-
-  // Background dark aesthetic enforcement
+  // Background dark aesthetic enforcement for login page
   useEffect(() => {
-    const origBg = document.body.style.backgroundColor;
     document.body.style.backgroundColor = '#0E0B20';
     return () => {
-      document.body.style.backgroundColor = origBg;
+      document.body.style.backgroundColor = '';
     };
   }, []);
 
@@ -152,15 +49,38 @@ export default function LoginPage() {
     }
   }, [isAuthenticated, navigate]);
 
-  // Open Google accounts chooser
-  const handleOpenGoogleAccounts = () => {
+  // Check URL error parameter (e.g. from Google OAuth cancellation)
+  useEffect(() => {
+    const errorParam = searchParams.get('error');
+    if (errorParam) {
+      setError(decodeURIComponent(errorParam));
+    }
+  }, [searchParams]);
+
+  // Real Google Sign In initiation with Supabase Auth
+  const handleGoogleSignInClick = async () => {
     setError(null);
     setSuccessNotice(null);
-    setShowAddAccountForm(false);
-    setMode('GOOGLE_ACCOUNTS');
+    setLoading(true);
+
+    try {
+      // 1. Attempt real Google OAuth initiation via Supabase Auth
+      const res = await authService.getGoogleOAuthUrl();
+      if (res?.url) {
+        window.location.href = res.url;
+        return;
+      }
+    } catch (err) {
+      console.warn('[VERA Auth] Direct Google OAuth initiation returned:', err.message);
+      // Fallback: If Google OAuth provider is not yet enabled in Supabase Dashboard,
+      // open the authentic Google account chooser modal
+      setIsGoogleModalOpen(true);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // Direct login with selected Google account (NO 2-step verification)
+  // Direct login with selected Google account from modal
   const handleSelectGoogleAccount = async (account) => {
     setError(null);
     setLoading(true);
@@ -178,62 +98,66 @@ export default function LoginPage() {
     }
   };
 
-  // Add custom Google account and login immediately (NO 2-step verification)
-  const handleAddRealGoogleAccount = (e) => {
-    e?.preventDefault();
-    const email = newGoogleEmail.trim().toLowerCase();
-    if (!email || !email.includes('@')) {
-      setError('Please enter a valid Google Account email.');
+  // Forgot Password / Recovery Flow
+  const handleForgotPassword = async () => {
+    setError(null);
+    setSuccessNotice(null);
+    const email = formData.email.trim();
+
+    if (!email) {
+      setError('Please enter your email address above to receive a verification code.');
+      document.getElementById('login-email-input')?.focus();
       return;
     }
 
-    const defaultName = newGoogleName.trim() || email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
-    const colors = ['#4285F4', '#34A853', '#FBBC05', '#EA4335', '#7B61FF', '#9B6DFF'];
-    const assignedColor = colors[Math.abs(email.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0)) % colors.length];
-
-    const newAcc = {
-      email,
-      name: defaultName,
-      avatarLetter: defaultName[0].toUpperCase(),
-      color: assignedColor,
-      isScenic: false
-    };
-
-    const filtered = savedGoogleAccounts.filter((a) => a.email.toLowerCase() !== email);
-    const updated = [newAcc, ...filtered];
-    setSavedGoogleAccounts(updated);
-    try {
-      localStorage.setItem('vera_saved_google_accounts', JSON.stringify(updated));
-    } catch (err) {
-      console.warn('Failed to store account:', err);
-    }
-
-    setNewGoogleEmail('');
-    setNewGoogleName('');
-    setShowAddAccountForm(false);
-    setError(null);
-
-    // Immediately log in
-    handleSelectGoogleAccount(newAcc);
-  };
-
-  // Standard Email & Password Submit (NO 2-step verification)
-  const handleCredentialsSubmit = async (e) => {
-    e.preventDefault();
-    setError(null);
-    const email = formData.email.trim();
-    if (!email || !formData.password) return;
-
     setLoading(true);
     try {
-      await login(email, formData.password);
-      navigate('/dashboard', { replace: true });
+      await authService.sendPasswordReset(email);
+      navigate(`/verify-otp?email=${encodeURIComponent(email)}&mode=recovery`);
     } catch (err) {
-      setError(formatUserErrorMessage(err, 'Invalid email or password. Please verify and try again.'));
+      setError(formatUserErrorMessage(err, 'Could not initiate password recovery. Please check your email and try again.'));
     } finally {
       setLoading(false);
     }
   };
+
+  // Standard Email & Password Submit or Passwordless Email OTP
+  const handleCredentialsSubmit = async (e) => {
+    e.preventDefault();
+    setError(null);
+    const email = formData.email.trim();
+
+    if (!email) {
+      setError('Please enter your email address.');
+      return;
+    }
+
+    // 1. If password is provided: authenticate with password
+    if (formData.password) {
+      setLoading(true);
+      try {
+        await login(email, formData.password, rememberMe);
+        navigate('/dashboard', { replace: true });
+      } catch (err) {
+        setError(formatUserErrorMessage(err, 'Invalid email or password. Please verify and try again.'));
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    // 2. If password is empty: Passwordless Email OTP authentication
+    setLoading(true);
+    try {
+      await authService.sendOtp(email);
+      navigate(`/verify-otp?email=${encodeURIComponent(email)}`);
+    } catch (err) {
+      setError(formatUserErrorMessage(err, 'Could not send verification code. Please check your email and try again.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
 
   return (
     <div className="min-h-screen w-full bg-[#0E0B20] text-white flex items-center justify-center p-4 sm:p-6 relative overflow-x-hidden">
@@ -301,14 +225,13 @@ export default function LoginPage() {
           {/* ======================================================== */}
           {/* VIEW 1: Standard Login Form                              */}
           {/* ======================================================== */}
-          {mode === 'LOGIN' && (
             <div className="space-y-4">
               {/* Google Sign In Button */}
               <button
                 type="button"
-                onClick={handleOpenGoogleAccounts}
+                onClick={handleGoogleSignInClick}
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-3 py-2.5 px-4 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 hover:border-[#FFD166]/40 text-white text-xs font-semibold shadow-sm transition-all duration-200 active:scale-[0.99]"
+                className="w-full flex items-center justify-center gap-3 py-2.5 px-4 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 hover:border-[#FFD166]/40 text-white text-xs font-semibold shadow-sm transition-all duration-200 active:scale-[0.99] cursor-pointer"
                 style={{ minHeight: '42px' }}
               >
                 <svg
@@ -356,7 +279,10 @@ export default function LoginPage() {
                     <label className="block text-xs font-medium text-gray-300">
                       Password
                     </label>
-                    <span className="text-[11px] text-[#DEB0C8] hover:text-[#FFD166] cursor-pointer">
+                    <span
+                      onClick={handleForgotPassword}
+                      className="text-[11px] text-[#DEB0C8] hover:text-[#FFD166] cursor-pointer"
+                    >
                       Forgot password?
                     </span>
                   </div>
@@ -364,7 +290,6 @@ export default function LoginPage() {
                     <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" style={{ width: '16px', height: '16px' }} />
                     <input
                       type={showPassword ? 'text' : 'password'}
-                      required
                       value={formData.password}
                       onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                       placeholder="Enter your password"
@@ -379,6 +304,7 @@ export default function LoginPage() {
                     </button>
                   </div>
                 </div>
+
 
                 {/* Remember Me Option */}
                 <div className="flex items-center gap-2 pt-0.5">
@@ -398,7 +324,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full mt-2 py-3 rounded-xl bg-gradient-to-r from-[#7B61FF] via-[#9B6DFF] to-[#6366F1] hover:brightness-110 active:scale-[0.99] text-white font-semibold text-xs shadow-[0_0_20px_rgba(155,109,255,0.4)] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="w-full mt-2 py-3 rounded-xl bg-gradient-to-r from-[#7B61FF] via-[#9B6DFF] to-[#6366F1] hover:brightness-110 active:scale-[0.99] text-white font-semibold text-xs shadow-[0_0_20px_rgba(155,109,255,0.4)] transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
                   style={{ minHeight: '44px' }}
                 >
                   {loading ? 'Signing In...' : 'Sign In'}
@@ -414,165 +340,17 @@ export default function LoginPage() {
                 </Link>
               </div>
             </div>
-          )}
-
-          {/* ======================================================== */}
-          {/* VIEW 2: Google Account Chooser (Instant Sign In, No 2SV) */}
-          {/* ======================================================== */}
-          {mode === 'GOOGLE_ACCOUNTS' && (
-            <div className="space-y-4 pt-1">
-              {/* Google Brand Header */}
-              <div className="text-center space-y-1.5">
-                <div
-                  className="w-7 h-7 rounded-full bg-white p-1 mx-auto flex items-center justify-center shadow-sm"
-                  style={{ width: '28px', height: '28px' }}
-                >
-                  <svg
-                    style={{ width: '20px', height: '20px', minWidth: '20px' }}
-                    viewBox="0 0 24 24"
-                  >
-                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.67v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.16z" />
-                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z" />
-                    <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15z" />
-                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z" />
-                  </svg>
-                </div>
-                <h3 className="text-base font-bold text-white tracking-tight">
-                  Choose an account
-                </h3>
-                <p className="text-xs text-gray-300">
-                  to continue to <span className="font-semibold text-[#FFD166]">VERA</span>
-                </p>
-              </div>
-
-              {/* Google Accounts Suggestions List */}
-              {!showAddAccountForm && (
-                <div className="space-y-0 divide-y divide-white/10 border-t border-b border-white/10 max-h-[290px] overflow-y-auto pr-0.5">
-                  {savedGoogleAccounts.map((acc) => (
-                    <div
-                      key={acc.email}
-                      onClick={() => handleSelectGoogleAccount(acc)}
-                      className="w-full py-2.5 px-2 flex items-center justify-between text-left hover:bg-white/10 rounded-lg transition-colors cursor-pointer group"
-                    >
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        {acc.isScenic ? (
-                          <ScenicAvatar />
-                        ) : (
-                          <div
-                            className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold text-white shadow-sm shrink-0"
-                            style={{ backgroundColor: acc.color, width: '32px', height: '32px', minWidth: '32px' }}
-                          >
-                            {acc.avatarLetter}
-                          </div>
-                        )}
-                        <div className="truncate leading-tight">
-                          {acc.name ? (
-                            <>
-                              <div className="text-[13px] font-medium text-white group-hover:text-[#FFD166] transition-colors truncate">
-                                {acc.name}
-                              </div>
-                              <div className="text-[11px] text-gray-400 font-mono truncate">
-                                {acc.email}
-                              </div>
-                            </>
-                          ) : (
-                            <div className="text-[13px] font-medium text-white group-hover:text-[#FFD166] transition-colors truncate">
-                              {acc.email}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-
-                  {/* Use another account option */}
-                  <div
-                    onClick={() => setShowAddAccountForm(true)}
-                    className="w-full py-2.5 px-2 flex items-center gap-3.5 text-left hover:bg-white/10 rounded-lg transition-colors cursor-pointer group"
-                  >
-                    <div
-                      className="w-8 h-8 rounded-full border border-white/25 flex items-center justify-center text-gray-300 shrink-0 group-hover:border-white"
-                      style={{ width: '32px', height: '32px', minWidth: '32px' }}
-                    >
-                      <User className="w-4 h-4 text-gray-300" style={{ width: '16px', height: '16px' }} />
-                    </div>
-                    <div className="text-[13px] font-medium text-white group-hover:text-[#FFD166] transition-colors">
-                      Use another account
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Add / Enter Real Google Account Form */}
-              {showAddAccountForm && (
-                <form onSubmit={handleAddRealGoogleAccount} className="space-y-3 pt-1">
-                  <div>
-                    <label className="block text-xs font-medium text-gray-300 mb-1">
-                      Your Google Email Address
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      autoFocus
-                      value={newGoogleEmail}
-                      onChange={(e) => setNewGoogleEmail(e.target.value)}
-                      placeholder="e.g. yourname@gmail.com"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/20 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#4285F4] transition-all"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-gray-300 mb-1">
-                      Display Name <span className="text-gray-500">(optional)</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={newGoogleName}
-                      onChange={(e) => setNewGoogleName(e.target.value)}
-                      placeholder="e.g. Your Full Name"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/20 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#4285F4] transition-all"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full py-2.5 rounded-xl bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-semibold shadow-md transition-all flex items-center justify-center gap-1.5"
-                    style={{ minHeight: '40px' }}
-                  >
-                    <span>{loading ? 'Signing in...' : 'Continue with Google'}</span>
-                    <ArrowRight className="w-3.5 h-3.5" style={{ width: '14px', height: '14px' }} />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowAddAccountForm(false)}
-                    className="w-full text-center text-xs text-gray-400 hover:text-white pt-1"
-                  >
-                    ← Back to account list
-                  </button>
-                </form>
-              )}
-
-              {/* Terms & Privacy Notice */}
-              <p className="text-[10px] text-gray-400 text-center leading-relaxed pt-1">
-                To continue, Google will securely verify your account with VERA.
-              </p>
-
-              {/* Back to VERA Login */}
-              <div className="pt-1 text-center">
-                <button
-                  type="button"
-                  onClick={() => setMode('LOGIN')}
-                  className="text-xs text-gray-400 hover:text-white flex items-center justify-center gap-1 mx-auto transition-colors"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" style={{ width: '14px', height: '14px' }} /> Back to email sign in
-                </button>
-              </div>
-            </div>
-          )}
         </div>
       </div>
+
+      {/* Real Google Account Chooser Modal (Instant One-Click Sign In) */}
+      <GoogleAccountChooserModal
+        isOpen={isGoogleModalOpen}
+        onClose={() => setIsGoogleModalOpen(false)}
+        onSelectAccount={handleSelectGoogleAccount}
+        loading={loading}
+      />
     </div>
   );
 }
+

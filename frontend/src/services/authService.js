@@ -60,5 +60,40 @@ export const authService = {
       },
       body: JSON.stringify({ email, code })
     });
+  },
+
+  async getGoogleOAuthUrl() {
+    return await request(`${API_BASE}/api/auth/google/url`);
+  },
+
+  async handleOAuthCallback(data) {
+    return await request(`${API_BASE}/api/auth/oauth/callback`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(data)
+    });
+  },
+
+  async sendPasswordReset(email) {
+    return await request(`${API_BASE}/api/auth/password/reset`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ email })
+    });
+  },
+
+  async updatePassword(email, password) {
+    return await request(`${API_BASE}/api/auth/password/update`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ email, password })
+    });
   }
 };
+

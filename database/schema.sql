@@ -123,6 +123,36 @@ CREATE INDEX IF NOT EXISTS idx_results_decision_id ON decision_results(decision_
 CREATE INDEX IF NOT EXISTS idx_results_recommended_alt ON decision_results(recommended_alternative_id);
 
 -- ==============================================================================
+-- 8. USER SETTINGS TABLE
+-- ==============================================================================
+CREATE TABLE IF NOT EXISTS user_settings (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    settings JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_user_settings_user_id UNIQUE (user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_settings_user_id ON user_settings(user_id);
+
+-- Enable Row Level Security (RLS) on user_settings
+ALTER TABLE user_settings ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can view their own settings"
+    ON user_settings FOR SELECT
+    USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can update their own settings"
+    ON user_settings FOR UPDATE
+    USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can insert their own settings"
+    ON user_settings FOR INSERT
+    WITH CHECK (auth.uid() = user_id);
+
+
+-- ==============================================================================
 -- AUTOMATIC TIMESTAMP UPDATE TRIGGER
 -- ==============================================================================
 CREATE OR REPLACE FUNCTION update_updated_at_column()
