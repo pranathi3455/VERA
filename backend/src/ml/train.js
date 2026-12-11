@@ -16,7 +16,7 @@ console.log('====================================================');
 console.log('   VERA MACHINE LEARNING TRAINING PIPELINE');
 console.log('====================================================\n');
 
-const artifact = runTrainingPipeline({ numScenarios: 1000 });
+const artifact = runTrainingPipeline({ numScenarios: 33334 });
 
 fs.writeFileSync(OUTPUT_PATH, JSON.stringify(artifact, null, 2), 'utf8');
 

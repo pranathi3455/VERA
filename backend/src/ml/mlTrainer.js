@@ -51,31 +51,41 @@ export function splitByScenario(records) {
 }
 
 /**
- * Trains L2-regularized Logistic Regression via gradient descent.
+ * Trains L2-regularized Logistic Regression via mini-batch SGD.
  */
-export function trainLogisticRegression(X, y, { lr = 0.08, epochs = 600, l2 = 0.01 } = {}) {
+export function trainLogisticRegression(
+  X,
+  y,
+  { lr = 0.08, epochs = null, batchSize = 256, l2 = 0.005 } = {}
+) {
   const n = X.length;
   const d = X[0].length;
   const weights = new Array(d).fill(0);
   let bias = 0;
+  const numEpochs = epochs ?? (n > 5000 ? 30 : 600);
+  const effBatch = Math.min(n, batchSize);
 
-  for (let epoch = 0; epoch < epochs; epoch++) {
-    const gradW = new Array(d).fill(0);
-    let gradB = 0;
+  for (let epoch = 0; epoch < numEpochs; epoch++) {
+    for (let start = 0; start < n; start += effBatch) {
+      const end = Math.min(n, start + effBatch);
+      const bLen = end - start;
+      const gradW = new Array(d).fill(0);
+      let gradB = 0;
 
-    for (let i = 0; i < n; i++) {
-      const pred = sigmoid(dot(weights, X[i]) + bias);
-      const err = pred - y[i];
-      for (let j = 0; j < d; j++) {
-        gradW[j] += err * X[i][j];
+      for (let i = start; i < end; i++) {
+        const pred = sigmoid(dot(weights, X[i]) + bias);
+        const err = pred - y[i];
+        for (let j = 0; j < d; j++) {
+          gradW[j] += err * X[i][j];
+        }
+        gradB += err;
       }
-      gradB += err;
-    }
 
-    for (let j = 0; j < d; j++) {
-      weights[j] -= lr * (gradW[j] / n + l2 * weights[j]);
+      for (let j = 0; j < d; j++) {
+        weights[j] -= lr * (gradW[j] / bLen + l2 * weights[j]);
+      }
+      bias -= lr * (gradB / bLen);
     }
-    bias -= lr * (gradB / n);
   }
 
   return { type: 'logistic_regression', weights, bias };
@@ -86,11 +96,17 @@ export function predictLogistic(model, XRow) {
 }
 
 /**
- * Trains a 2-Layer Neural Network (MLP: d -> hiddenSize (ReLU) -> 1 (Sigmoid)).
+ * Trains a 2-Layer Neural Network (MLP: d -> hiddenSize (ReLU) -> 1 (Sigmoid)) via mini-batch SGD.
  */
-export function trainMLP(X, y, { hiddenSize = 12, lr = 0.05, epochs = 500, l2 = 0.005 } = {}) {
+export function trainMLP(
+  X,
+  y,
+  { hiddenSize = 12, lr = 0.06, epochs = null, batchSize = 256, l2 = 0.002 } = {}
+) {
   const n = X.length;
   const d = X[0].length;
+  const numEpochs = epochs ?? (n > 5000 ? 30 : 500);
+  const effBatch = Math.min(n, batchSize);
 
   // Deterministic Xavier-like initialization
   const W1 = Array.from({ length: hiddenSize }, (_, h) =>
@@ -100,45 +116,49 @@ export function trainMLP(X, y, { hiddenSize = 12, lr = 0.05, epochs = 500, l2 = 
   const W2 = Array.from({ length: hiddenSize }, (_, h) => Math.cos((h + 1) * 2.13) * 0.25);
   let b2 = 0;
 
-  for (let epoch = 0; epoch < epochs; epoch++) {
-    const dW1 = Array.from({ length: hiddenSize }, () => new Array(d).fill(0));
-    const db1 = new Array(hiddenSize).fill(0);
-    const dW2 = new Array(hiddenSize).fill(0);
-    let db2 = 0;
+  for (let epoch = 0; epoch < numEpochs; epoch++) {
+    for (let start = 0; start < n; start += effBatch) {
+      const end = Math.min(n, start + effBatch);
+      const bLen = end - start;
+      const dW1 = Array.from({ length: hiddenSize }, () => new Array(d).fill(0));
+      const db1 = new Array(hiddenSize).fill(0);
+      const dW2 = new Array(hiddenSize).fill(0);
+      let db2 = 0;
 
-    for (let i = 0; i < n; i++) {
-      const x = X[i];
-      const z1 = new Array(hiddenSize);
-      const a1 = new Array(hiddenSize);
+      for (let i = start; i < end; i++) {
+        const x = X[i];
+        const z1 = new Array(hiddenSize);
+        const a1 = new Array(hiddenSize);
 
-      for (let h = 0; h < hiddenSize; h++) {
-        z1[h] = dot(W1[h], x) + b1[h];
-        a1[h] = z1[h] > 0 ? z1[h] : 0; // ReLU
+        for (let h = 0; h < hiddenSize; h++) {
+          z1[h] = dot(W1[h], x) + b1[h];
+          a1[h] = z1[h] > 0 ? z1[h] : 0; // ReLU
+        }
+
+        const out = sigmoid(dot(W2, a1) + b2);
+        const dz2 = out - y[i];
+
+        for (let h = 0; h < hiddenSize; h++) {
+          dW2[h] += dz2 * a1[h];
+          const da1 = dz2 * W2[h];
+          const dz1 = z1[h] > 0 ? da1 : 0;
+          db1[h] += dz1;
+          for (let j = 0; j < d; j++) {
+            dW1[h][j] += dz1 * x[j];
+          }
+        }
+        db2 += dz2;
       }
 
-      const out = sigmoid(dot(W2, a1) + b2);
-      const dz2 = out - y[i];
-
       for (let h = 0; h < hiddenSize; h++) {
-        dW2[h] += dz2 * a1[h];
-        const da1 = dz2 * W2[h];
-        const dz1 = z1[h] > 0 ? da1 : 0;
-        db1[h] += dz1;
+        W2[h] -= lr * (dW2[h] / bLen + l2 * W2[h]);
+        b1[h] -= lr * (db1[h] / bLen);
         for (let j = 0; j < d; j++) {
-          dW1[h][j] += dz1 * x[j];
+          W1[h][j] -= lr * (dW1[h][j] / bLen + l2 * W1[h][j]);
         }
       }
-      db2 += dz2;
+      b2 -= lr * (db2 / bLen);
     }
-
-    for (let h = 0; h < hiddenSize; h++) {
-      W2[h] -= lr * (dW2[h] / n + l2 * W2[h]);
-      b1[h] -= lr * (db1[h] / n);
-      for (let j = 0; j < d; j++) {
-        W1[h][j] -= lr * (dW1[h][j] / n + l2 * W1[h][j]);
-      }
-    }
-    b2 -= lr * (db2 / n);
   }
 
   return { type: 'mlp_neural_net', hiddenSize, W1, b1, W2, b2 };
@@ -154,31 +174,41 @@ export function predictMLP(model, XRow) {
 }
 
 /**
- * Trains L2-regularized Ridge Regression for continuous outcome quality (0-100).
+ * Trains L2-regularized Ridge Regression for continuous outcome quality (0-100) via mini-batch SGD.
  */
-export function trainRidgeRegression(X, y, { lr = 0.05, epochs = 600, l2 = 0.01 } = {}) {
+export function trainRidgeRegression(
+  X,
+  y,
+  { lr = 0.05, epochs = null, batchSize = 256, l2 = 0.005 } = {}
+) {
   const n = X.length;
   const d = X[0].length;
   const weights = new Array(d).fill(0);
   let bias = y.reduce((s, v) => s + v, 0) / n;
+  const numEpochs = epochs ?? (n > 5000 ? 30 : 600);
+  const effBatch = Math.min(n, batchSize);
 
-  for (let epoch = 0; epoch < epochs; epoch++) {
-    const gradW = new Array(d).fill(0);
-    let gradB = 0;
+  for (let epoch = 0; epoch < numEpochs; epoch++) {
+    for (let start = 0; start < n; start += effBatch) {
+      const end = Math.min(n, start + effBatch);
+      const bLen = end - start;
+      const gradW = new Array(d).fill(0);
+      let gradB = 0;
 
-    for (let i = 0; i < n; i++) {
-      const pred = dot(weights, X[i]) + bias;
-      const err = pred - y[i];
-      for (let j = 0; j < d; j++) {
-        gradW[j] += err * X[i][j];
+      for (let i = start; i < end; i++) {
+        const pred = dot(weights, X[i]) + bias;
+        const err = pred - y[i];
+        for (let j = 0; j < d; j++) {
+          gradW[j] += err * X[i][j];
+        }
+        gradB += err;
       }
-      gradB += err;
-    }
 
-    for (let j = 0; j < d; j++) {
-      weights[j] -= lr * ((2 * gradW[j]) / n + l2 * weights[j]);
+      for (let j = 0; j < d; j++) {
+        weights[j] -= lr * ((2 * gradW[j]) / bLen + l2 * weights[j]);
+      }
+      bias -= lr * ((2 * gradB) / bLen);
     }
-    bias -= lr * ((2 * gradB) / n);
   }
 
   return { type: 'ridge_regression', weights, bias };
@@ -264,7 +294,7 @@ function round4(v) {
  * Generates dataset (plus optional custom examples), splits by scenario,
  * scales strictly on train, compares models, selects winner, and returns artifact.
  */
-export function runTrainingPipeline({ numScenarios = 1000, extraRecords = [] } = {}) {
+export function runTrainingPipeline({ numScenarios = 33334, extraRecords = [] } = {}) {
   const baseRecords = generateTrainingDataset(numScenarios, 2026);
   const allRecords = [...baseRecords, ...extraRecords];
 

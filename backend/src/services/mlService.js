@@ -32,7 +32,7 @@ function loadModel() {
     cachedModel = JSON.parse(raw);
     return cachedModel;
   }
-  cachedModel = runTrainingPipeline({ numScenarios: 1000 });
+  cachedModel = runTrainingPipeline({ numScenarios: 33334 });
   fs.writeFileSync(MODEL_PATH, JSON.stringify(cachedModel, null, 2), 'utf8');
   return cachedModel;
 }
@@ -177,7 +177,7 @@ export function trainWithNewExamples(examples = []) {
   }
 
   const updatedArtifact = runTrainingPipeline({
-    numScenarios: 1000,
+    numScenarios: 33334,
     extraRecords: combinedCustom
   });
 
