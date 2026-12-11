@@ -495,27 +495,29 @@ export default function DecisionChatStream({
                   </div>
                 )}
 
-                {/* Direct Action Buttons */}
-                <div className={`pt-2.5 border-t flex flex-wrap items-center justify-between gap-2 ${
-                  isDark ? 'border-[#1E293B]' : 'border-[#F0F2FA]'
-                }`}>
-                  <div className="flex items-center gap-2">
-                    {onConvertToMatrix && (
-                      <button
-                        type="button"
-                        onClick={() => onConvertToMatrix(data)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#7B61FF] hover:bg-[#6D52F7] text-white text-xs font-semibold shadow-2xs transition-all hover:scale-[1.01]"
-                      >
-                        <Sliders className="w-3 h-3" />
-                        <span>Build Matrix</span>
-                      </button>
-                    )}
-                  </div>
+                {/* Direct Action Buttons (only shown when alternatives exist) */}
+                {hasAlternatives && (
+                  <div className={`pt-2.5 border-t flex flex-wrap items-center justify-between gap-2 ${
+                    isDark ? 'border-[#1E293B]' : 'border-[#F0F2FA]'
+                  }`}>
+                    <div className="flex items-center gap-2">
+                      {onConvertToMatrix && (
+                        <button
+                          type="button"
+                          onClick={() => onConvertToMatrix(data)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#7B61FF] hover:bg-[#6D52F7] text-white text-xs font-semibold shadow-2xs transition-all hover:scale-[1.01]"
+                        >
+                          <Sliders className="w-3 h-3" />
+                          <span>Build Matrix</span>
+                        </button>
+                      )}
+                    </div>
 
-                  <span className={`text-[10px] ${isDark ? 'text-[#64748B]' : 'text-[#8C95AA]'}`}>
-                    Empirical Analysis Ready
-                  </span>
-                </div>
+                    <span className={`text-[10px] ${isDark ? 'text-[#64748B]' : 'text-[#8C95AA]'}`}>
+                      Empirical Analysis Ready
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Quick Suggestion Pills */}

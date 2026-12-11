@@ -167,11 +167,11 @@ Return valid JSON only matching this schema:
 Deterministic Input Data:
 ${JSON.stringify(compactInput, null, 2)}`;
 
-  // Candidate models to attempt in order of preference
+  // Candidate models ordered by lowest latency & highest availability
   const modelsToTry = [
     process.env.GEMINI_MODEL,
-    'gemini-3.1-flash-lite',
-    'gemini-flash-latest',
+    'gemini-3.5-flash-lite',
+    'gemini-flash-lite-latest',
     'gemini-3.5-flash',
     'gemini-3.8-flash'
   ].filter(Boolean);
@@ -182,6 +182,7 @@ ${JSON.stringify(compactInput, null, 2)}`;
       const response = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(7000),
         body: JSON.stringify({
           contents: [{ parts: [{ text: promptText }] }],
           generationConfig: {
@@ -1109,13 +1110,13 @@ export async function chatDecision({ message, conversationHistory = [], searchWe
     return generateFallbackChatDecision(message, searchWeb);
   }
 
-  // Models known to work on current API version
+  // Models ordered by lowest latency & highest availability
   const modelsToTry = [
-    'gemini-3.1-flash-lite',
+    process.env.GEMINI_MODEL,
+    'gemini-3.5-flash-lite',
+    'gemini-flash-lite-latest',
     'gemini-3.5-flash',
-    'gemini-3.8-flash',
-    'gemini-flash-latest',
-    process.env.GEMINI_MODEL
+    'gemini-3.8-flash'
   ].filter(Boolean);
 
   const attachmentNote = attachment
@@ -1223,6 +1224,7 @@ Return valid JSON ONLY matching this schema:
       const response = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(7000),
         body: JSON.stringify({
           contents,
           generationConfig: {
