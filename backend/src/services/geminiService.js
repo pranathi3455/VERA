@@ -11,6 +11,27 @@
  */
 
 import { z } from 'zod';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { predictIntent } from '../ml/intentClassifier.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const INTENT_MODEL_PATH = path.join(__dirname, '..', 'ml', 'intentModel.json');
+let cachedIntentModel = null;
+
+function getIntentModel() {
+  if (cachedIntentModel) return cachedIntentModel;
+  try {
+    if (fs.existsSync(INTENT_MODEL_PATH)) {
+      cachedIntentModel = JSON.parse(fs.readFileSync(INTENT_MODEL_PATH, 'utf8'));
+    }
+  } catch {
+    cachedIntentModel = null;
+  }
+  return cachedIntentModel;
+}
 
 // Strict schema validation for Gemini's structured response
 export const aiInterpretationResponseSchema = z.object({
@@ -1092,6 +1113,41 @@ function buildConversationalResponse(intent) {
   };
 }
 
+async function generateShortConversationalReply(message, apiKey) {
+  const defaultReply = "I'm here! Feel free to share any decision, comparison, or question whenever you're ready.";
+  if (!apiKey || apiKey.trim() === '') return defaultReply;
+
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(4500),
+      body: JSON.stringify({
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                text: `You are VERA, a warm, concise AI assistant. Reply to this casual message in 1-2 short friendly sentences (under 30 words). Do not create any decision analysis or options.\n\nMessage: "${message}"`
+              }
+            ]
+          }
+        ],
+        generationConfig: { temperature: 0.4 }
+      })
+    });
+    if (response.ok) {
+      const body = await response.json();
+      const text = body.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+      if (text) return text;
+    }
+  } catch {
+    // Fall back to crisp default reply
+  }
+  return defaultReply;
+}
+
 /**
  * Conversational Decision Chat
  * Engages user in multi-turn decision guidance backed by Gemini (or fallback).
@@ -1101,6 +1157,35 @@ export async function chatDecision({ message, conversationHistory = [], searchWe
     const conversationalIntent = detectConversationalIntent(message);
     if (conversationalIntent) {
       return buildConversationalResponse(conversationalIntent);
+    }
+
+    const intentModel = getIntentModel();
+    if (intentModel) {
+      const predicted = predictIntent(intentModel, message);
+      if (predicted.intent === 'casual' && predicted.confidence >= 0.65) {
+        const cleanMsg = String(message).trim();
+        const introMatch = cleanMsg.match(/^(?:i\s+am|i'm|im|my\s+name\s+is|call\s+me|this\s+is)\s+([a-zA-Z][a-zA-Z\s'-]{1,30})$/i);
+        const reply = introMatch
+          ? `Nice to meet you, **${introMatch[1].trim()}**! I'm **VERA**, your Decision Intelligence assistant—let me know whenever you have a choice or comparison to work through.`
+          : await generateShortConversationalReply(cleanMsg, process.env.GEMINI_API_KEY);
+
+        return {
+          reply,
+          title: 'VERA Assistant',
+          question: '',
+          webSearchUsed: false,
+          sources: [],
+          alternatives: [],
+          criteria: [],
+          finalDecision: null,
+          intentClassification: predicted,
+          followUpPrompts: [
+            'Compare two tech stacks or tools',
+            'Help me pick a laptop or phone',
+            'Evaluate a career or business choice'
+          ]
+        };
+      }
     }
   }
 
