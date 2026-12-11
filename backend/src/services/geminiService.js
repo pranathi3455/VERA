@@ -994,10 +994,93 @@ export function generateFallbackChatDecision(query, searchWeb = false) {
 }
 
 /**
+ * Detects casual greetings, acknowledgments, or capability questions that should
+ * receive a brief conversational reply instead of a full decision framework card.
+ */
+function detectConversationalIntent(message = '') {
+  const normalized = String(message).trim().toLowerCase().replace(/[!?.]+$/g, '');
+  if (!normalized) return 'greeting';
+
+  const greetingPattern =
+    /^(hi|hii+|hello|hey|heyy+|yo|hola|namaste|sup|good\s*(morning|afternoon|evening|night)|hey\s+vera|hi\s+vera|hello\s+vera)(\s+there)?$/;
+  if (greetingPattern.test(normalized)) return 'greeting';
+
+  const thanksPattern = /^(thanks|thank\s*you|thx|ty|ok|okay|cool|great|awesome|got\s*it|nice)$/;
+  if (thanksPattern.test(normalized)) return 'thanks';
+
+  const capabilityPattern =
+    /^(who\s+are\s+you|what\s+can\s+you\s+do|help|how\s+do\s+you\s+work|what\s+is\s+vera)$/;
+  if (capabilityPattern.test(normalized)) return 'capability';
+
+  return null;
+}
+
+function buildConversationalResponse(intent) {
+  if (intent === 'thanks') {
+    return {
+      reply: "You're welcome! Whenever you have a decision or trade-off to evaluate, just share the options and what matters most to you.",
+      title: 'VERA Assistant',
+      question: '',
+      webSearchUsed: false,
+      sources: [],
+      alternatives: [],
+      criteria: [],
+      finalDecision: null,
+      followUpPrompts: [
+        'Compare two cloud providers',
+        'Help me choose a laptop',
+        'Evaluate two job offers'
+      ]
+    };
+  }
+
+  if (intent === 'capability') {
+    return {
+      reply: "I'm **VERA**, your Decision Intelligence assistant. Tell me what you're deciding between—I'll structure the options, weigh your criteria, assess risks, and recommend the best path.",
+      title: 'About VERA',
+      question: '',
+      webSearchUsed: false,
+      sources: [],
+      alternatives: [],
+      criteria: [],
+      finalDecision: null,
+      followUpPrompts: [
+        'Which database should we use for a SaaS app?',
+        'Compare MacBook Pro vs ThinkPad for engineering',
+        'Should I accept Startup Offer A or Enterprise Offer B?'
+      ]
+    };
+  }
+
+  return {
+    reply: "Hey! I'm **VERA**, your Decision Intelligence assistant. What decision are you working through today?",
+    title: 'VERA Assistant',
+    question: '',
+    webSearchUsed: false,
+    sources: [],
+    alternatives: [],
+    criteria: [],
+    finalDecision: null,
+    followUpPrompts: [
+      'Compare two tech stacks or tools',
+      'Help me pick a laptop or phone',
+      'Evaluate a career or business choice'
+    ]
+  };
+}
+
+/**
  * Conversational Decision Chat
  * Engages user in multi-turn decision guidance backed by Gemini (or fallback).
  */
 export async function chatDecision({ message, conversationHistory = [], searchWeb = false, attachment = null }) {
+  if (!attachment) {
+    const conversationalIntent = detectConversationalIntent(message);
+    if (conversationalIntent) {
+      return buildConversationalResponse(conversationalIntent);
+    }
+  }
+
   const apiKey = process.env.GEMINI_API_KEY;
 
   if (!apiKey || apiKey.trim() === '') {
@@ -1023,10 +1106,10 @@ The user is discussing a decision:
 ${searchWeb ? `\n[LIVE WEB RESEARCH MODE ACTIVATED]\nYou are synthesizing verified web research and external data from trusted online publications and benchmarks into your advice. In your JSON response, include 3 realistic authoritative web research sources in the "sources" array.` : ''}
 
 CRITICAL RULES:
-1. BREVITY & COMFORT:
+1. BREVITY & CONVERSATIONAL AWARENESS:
    - Your "reply" MUST be under 50-65 words total. Friendly, crisp, encouraging Markdown.
-   - DO NOT write walls of text. The user already sees the alternatives and criteria cards below!
-   - In "reply": 1 friendly sentence framing the choice, 1 trade-off tip starting with "💡 **Key Factor:**", and 1 question asking about their priority.
+   - If the user is just greeting, thanking, or chatting casually WITHOUT asking a decision question, respond in 1-2 short friendly sentences and set "alternatives": [], "criteria": [], and "finalDecision": null.
+   - Otherwise, in "reply": 1 friendly sentence framing the choice, 1 trade-off tip starting with "💡 **Key Factor:**", and 1 question asking about their priority.
 
 2. DOMAIN-SPECIFIC TAILORING (CRITICAL):
    - The candidate alternatives, evaluation criteria, and follow-up prompts MUST BE 100% SPECIFIC TO THE EXACT TOPIC OF THE USER'S QUESTION!
