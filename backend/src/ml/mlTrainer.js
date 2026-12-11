@@ -392,3 +392,291 @@ export function runTrainingPipeline({ numScenarios = 33334, extraRecords = [] } 
     }
   };
 }
+
+/**
+ * Memory-safe streaming mini-batch SGD training pipeline for 10,000,000+ examples.
+ * Processes scenarios in fixed chunks (O(1) memory), fits StandardScaler via Welford's
+ * online algorithm on training chunks, and evaluates on streaming Validation & Test splits.
+ */
+export function runStreamingTrainingPipeline({
+  totalScenarios = 3333334,
+  chunkScenarios = 20000,
+  lr = 0.05,
+  l2 = 0.002
+} = {}) {
+  const d = FEATURE_NAMES.length;
+  const hiddenSize = 12;
+
+  // 1. Fit StandardScaler via Welford's online algorithm on initial 100,000 scenarios (300k samples)
+  const warmupScenarios = Math.min(totalScenarios, 50000);
+  const means = new Array(d).fill(0);
+  const m2 = new Array(d).fill(0);
+  let scalerCount = 0;
+
+  for (let start = 0; start < warmupScenarios; start += chunkScenarios) {
+    const count = Math.min(chunkScenarios, warmupScenarios - start);
+    const chunk = generateTrainingDataset(count, 2026, start);
+    for (let i = 0; i < chunk.length; i++) {
+      if (i % 10 >= 7) continue; // train split only
+      scalerCount++;
+      const x = chunk[i].features;
+      for (let j = 0; j < d; j++) {
+        const delta = x[j] - means[j];
+        means[j] += delta / scalerCount;
+        m2[j] += delta * (x[j] - means[j]);
+      }
+    }
+  }
+  const stds = m2.map((v) => {
+    const s = Math.sqrt(v / Math.max(1, scalerCount));
+    return s > 1e-8 ? s : 1;
+  });
+  const scaler = { means, stds };
+
+  // Initialize models
+  const logReg = { type: 'logistic_regression', weights: new Array(d).fill(0), bias: 0 };
+  const mlp = {
+    type: 'mlp_neural_net',
+    hiddenSize,
+    W1: Array.from({ length: hiddenSize }, (_, h) =>
+      Array.from({ length: d }, (_, j) => Math.sin((h + 1) * (j + 1) * 1.37) * Math.sqrt(2 / d) * 0.5)
+    ),
+    b1: new Array(hiddenSize).fill(0),
+    W2: Array.from({ length: hiddenSize }, (_, h) => Math.cos((h + 1) * 2.13) * 0.25),
+    b2: 0
+  };
+  const ridge = { type: 'ridge_regression', weights: new Array(d).fill(0), bias: 60 };
+
+  const initClsStats = () => ({ tp: 0, fp: 0, tn: 0, fn: 0, logLoss: 0, n: 0 });
+  const initRegStats = () => ({ absErr: 0, sqErr: 0, sumY: 0, sumY2: 0, n: 0 });
+
+  const valNaive = initClsStats();
+  const valLog = initClsStats();
+  const valMlp = initClsStats();
+  const valRidge = initRegStats();
+
+  const testLog = initClsStats();
+  const testMlp = initClsStats();
+  const testRidge = initRegStats();
+
+  let trainSamples = 0;
+  let valSamples = 0;
+  let testSamples = 0;
+  let trainPos = 0;
+  const domainsSet = new Set();
+
+  const updateClsStats = (stats, yt, p) => {
+    const clamped = Math.max(1e-12, Math.min(1 - 1e-12, p));
+    stats.logLoss += -(yt * Math.log(clamped) + (1 - yt) * Math.log(1 - clamped));
+    const pred = clamped >= 0.5 ? 1 : 0;
+    if (yt === 1 && pred === 1) stats.tp++;
+    else if (yt === 0 && pred === 1) stats.fp++;
+    else if (yt === 0 && pred === 0) stats.tn++;
+    else stats.fn++;
+    stats.n++;
+  };
+
+  const updateRegStats = (stats, yt, yp) => {
+    const err = yp - yt;
+    stats.absErr += Math.abs(err);
+    stats.sqErr += err * err;
+    stats.sumY += yt;
+    stats.sumY2 += yt * yt;
+    stats.n++;
+  };
+
+  const finalizeCls = (s) => {
+    const total = s.n || 1;
+    const precision = s.tp + s.fp > 0 ? s.tp / (s.tp + s.fp) : 0;
+    const recall = s.tp + s.fn > 0 ? s.tp / (s.tp + s.fn) : 0;
+    const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
+    return {
+      accuracy: round4((s.tp + s.tn) / total),
+      precision: round4(precision),
+      recall: round4(recall),
+      f1Score: round4(f1),
+      logLoss: round4(s.logLoss / total),
+      confusionMatrix: { tp: s.tp, fp: s.fp, tn: s.tn, fn: s.fn }
+    };
+  };
+
+  const finalizeReg = (s) => {
+    const n = s.n || 1;
+    const mean = s.sumY / n;
+    const totVar = s.sumY2 - n * mean * mean;
+    return {
+      mae: round4(s.absErr / n),
+      rmse: round4(Math.sqrt(s.sqErr / n)),
+      r2: round4(totVar > 0 ? 1 - s.sqErr / totVar : 0)
+    };
+  };
+
+  const batchSize = 512;
+
+  // 2. Stream all scenarios in chunks: 70% Train (mini-batch SGD), 15% Val, 15% Test
+  for (let start = 0; start < totalScenarios; start += chunkScenarios) {
+    const count = Math.min(chunkScenarios, totalScenarios - start);
+    const chunk = generateTrainingDataset(count, 2026, start);
+
+    const trainBatchX = [];
+    const trainBatchY = [];
+    const trainBatchQ = [];
+
+    for (let i = 0; i < chunk.length; i++) {
+      const rec = chunk[i];
+      if (domainsSet.size < 20) domainsSet.add(rec.domain);
+      const scaled = transformWithScaler(rec.features, scaler);
+      const scenarioBucket = Math.floor(i / 3) % 20; // deterministic 14/3/3 (70/15/15)
+
+      if (scenarioBucket < 14) {
+        trainBatchX.push(scaled);
+        trainBatchY.push(rec.isOptimalChoice);
+        trainBatchQ.push(rec.latentQuality);
+        trainSamples++;
+        trainPos += rec.isOptimalChoice;
+
+        if (trainBatchX.length === batchSize) {
+          applyMiniBatchStep(trainBatchX, trainBatchY, trainBatchQ, logReg, mlp, ridge, lr, l2);
+          trainBatchX.length = 0;
+          trainBatchY.length = 0;
+          trainBatchQ.length = 0;
+        }
+      } else if (scenarioBucket < 17) {
+        valSamples++;
+        const posRate = trainSamples > 0 ? trainPos / trainSamples : 0.3333;
+        updateClsStats(valNaive, rec.isOptimalChoice, posRate);
+        updateClsStats(valLog, rec.isOptimalChoice, predictLogistic(logReg, scaled));
+        updateClsStats(valMlp, rec.isOptimalChoice, predictMLP(mlp, scaled));
+        updateRegStats(valRidge, rec.latentQuality, predictRidge(ridge, scaled));
+      } else {
+        testSamples++;
+        updateClsStats(testLog, rec.isOptimalChoice, predictLogistic(logReg, scaled));
+        updateClsStats(testMlp, rec.isOptimalChoice, predictMLP(mlp, scaled));
+        updateRegStats(testRidge, rec.latentQuality, predictRidge(ridge, scaled));
+      }
+    }
+
+    if (trainBatchX.length > 0) {
+      applyMiniBatchStep(trainBatchX, trainBatchY, trainBatchQ, logReg, mlp, ridge, lr, l2);
+    }
+  }
+
+  const valLogMetrics = finalizeCls(valLog);
+  const valMlpMetrics = finalizeCls(valMlp);
+  const useMlp =
+    valMlpMetrics.f1Score > valLogMetrics.f1Score ||
+    (valMlpMetrics.f1Score === valLogMetrics.f1Score &&
+      valMlpMetrics.logLoss < valLogMetrics.logLoss);
+
+  const selectedClassifier = useMlp ? mlp : logReg;
+  const testClsMetrics = useMlp ? finalizeCls(testMlp) : finalizeCls(testLog);
+  const testRegMetrics = finalizeReg(testRidge);
+
+  const absWeights = logReg.weights.map((w) => Math.abs(w));
+  const weightSum = absWeights.reduce((s, v) => s + v, 0) || 1;
+  const featureImportances = FEATURE_NAMES.map((name, idx) => ({
+    feature: name,
+    weight: round4(logReg.weights[idx]),
+    importancePct: Math.round((absWeights[idx] / weightSum) * 1000) / 10
+  })).sort((a, b) => b.importancePct - a.importancePct);
+
+  return {
+    version: '1.0.0',
+    trainedAt: new Date().toISOString(),
+    datasetStats: {
+      totalSamples: trainSamples + valSamples + testSamples,
+      trainSamples,
+      valSamples,
+      testSamples,
+      domainsCovered: [...domainsSet]
+    },
+    featureNames: FEATURE_NAMES,
+    scaler,
+    selectedClassifier,
+    logisticRegression: logReg,
+    outcomeRegressor: ridge,
+    featureImportances,
+    evaluation: {
+      validation: {
+        naiveBaseline: finalizeCls(valNaive),
+        logisticRegression: valLogMetrics,
+        mlpNeuralNet: valMlpMetrics,
+        ridgeRegressor: finalizeReg(valRidge)
+      },
+      test: {
+        selectedModel: selectedClassifier.type,
+        classification: testClsMetrics,
+        regression: testRegMetrics
+      }
+    }
+  };
+}
+
+function applyMiniBatchStep(X, yCls, yReg, logReg, mlp, ridge, lr, l2) {
+  const bLen = X.length;
+  const d = X[0].length;
+  const hSize = mlp.hiddenSize;
+
+  const gradLogW = new Array(d).fill(0);
+  let gradLogB = 0;
+
+  const dW1 = Array.from({ length: hSize }, () => new Array(d).fill(0));
+  const db1 = new Array(hSize).fill(0);
+  const dW2 = new Array(hSize).fill(0);
+  let db2 = 0;
+
+  const gradRidgeW = new Array(d).fill(0);
+  let gradRidgeB = 0;
+
+  const z1 = new Array(hSize);
+  const a1 = new Array(hSize);
+
+  for (let i = 0; i < bLen; i++) {
+    const x = X[i];
+    const yc = yCls[i];
+    const yr = yReg[i];
+
+    // Logistic regression
+    const pLog = sigmoid(dot(logReg.weights, x) + logReg.bias);
+    const eLog = pLog - yc;
+    for (let j = 0; j < d; j++) gradLogW[j] += eLog * x[j];
+    gradLogB += eLog;
+
+    // MLP
+    for (let h = 0; h < hSize; h++) {
+      z1[h] = dot(mlp.W1[h], x) + mlp.b1[h];
+      a1[h] = z1[h] > 0 ? z1[h] : 0;
+    }
+    const pMlp = sigmoid(dot(mlp.W2, a1) + mlp.b2);
+    const dz2 = pMlp - yc;
+    for (let h = 0; h < hSize; h++) {
+      dW2[h] += dz2 * a1[h];
+      const dz1 = z1[h] > 0 ? dz2 * mlp.W2[h] : 0;
+      db1[h] += dz1;
+      for (let j = 0; j < d; j++) dW1[h][j] += dz1 * x[j];
+    }
+    db2 += dz2;
+
+    // Ridge regression (scaled lr for 0-100 target)
+    const pRidge = dot(ridge.weights, x) + ridge.bias;
+    const eRidge = pRidge - yr;
+    for (let j = 0; j < d; j++) gradRidgeW[j] += eRidge * x[j];
+    gradRidgeB += eRidge;
+  }
+
+  for (let j = 0; j < d; j++) {
+    logReg.weights[j] -= lr * (gradLogW[j] / bLen + l2 * logReg.weights[j]);
+    ridge.weights[j] -= (lr * 0.25) * ((2 * gradRidgeW[j]) / bLen + l2 * ridge.weights[j]);
+  }
+  logReg.bias -= lr * (gradLogB / bLen);
+  ridge.bias -= (lr * 0.25) * ((2 * gradRidgeB) / bLen);
+
+  for (let h = 0; h < hSize; h++) {
+    mlp.W2[h] -= lr * (dW2[h] / bLen + l2 * mlp.W2[h]);
+    mlp.b1[h] -= lr * (db1[h] / bLen);
+    for (let j = 0; j < d; j++) {
+      mlp.W1[h][j] -= lr * (dW1[h][j] / bLen + l2 * mlp.W1[h][j]);
+    }
+  }
+  mlp.b2 -= lr * (db2 / bLen);
+}

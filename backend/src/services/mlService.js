@@ -15,7 +15,9 @@ import {
   predictLogistic,
   predictMLP,
   predictRidge,
-  runTrainingPipeline
+  runStreamingTrainingPipeline,
+  trainLogisticRegression,
+  trainRidgeRegression
 } from '../ml/mlTrainer.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -32,7 +34,7 @@ function loadModel() {
     cachedModel = JSON.parse(raw);
     return cachedModel;
   }
-  cachedModel = runTrainingPipeline({ numScenarios: 33334 });
+  cachedModel = runStreamingTrainingPipeline({ totalScenarios: 3333334 });
   fs.writeFileSync(MODEL_PATH, JSON.stringify(cachedModel, null, 2), 'utf8');
   return cachedModel;
 }
@@ -176,13 +178,39 @@ export function trainWithNewExamples(examples = []) {
     saveCustomExamples(combinedCustom);
   }
 
-  const updatedArtifact = runTrainingPipeline({
-    numScenarios: 33334,
-    extraRecords: combinedCustom
-  });
+  const currentModel = loadModel();
+  if (newRecords.length > 0) {
+    // Incremental warm-start update on the pre-trained 10M-example model
+    const XNew = transformWithScaler(
+      newRecords.map((r) => r.features),
+      currentModel.scaler
+    );
+    const yCls = newRecords.map((r) => r.isOptimalChoice);
+    const yReg = newRecords.map((r) => r.latentQuality);
 
-  fs.writeFileSync(MODEL_PATH, JSON.stringify(updatedArtifact, null, 2), 'utf8');
-  cachedModel = updatedArtifact;
+    const fineLog = trainLogisticRegression(XNew, yCls, { lr: 0.03, epochs: 10, l2: 0.01 });
+    const fineRidge = trainRidgeRegression(XNew, yReg, { lr: 0.02, epochs: 10, l2: 0.01 });
+
+    // Blend 5% of new gradient signal into existing weights so 10M-example knowledge is preserved
+    const alpha = 0.05;
+    currentModel.logisticRegression.weights = currentModel.logisticRegression.weights.map(
+      (w, idx) => (1 - alpha) * w + alpha * fineLog.weights[idx]
+    );
+    currentModel.logisticRegression.bias =
+      (1 - alpha) * currentModel.logisticRegression.bias + alpha * fineLog.bias;
+    currentModel.outcomeRegressor.weights = currentModel.outcomeRegressor.weights.map(
+      (w, idx) => (1 - alpha) * w + alpha * fineRidge.weights[idx]
+    );
+    currentModel.outcomeRegressor.bias =
+      (1 - alpha) * currentModel.outcomeRegressor.bias + alpha * fineRidge.bias;
+  }
+
+  currentModel.trainedAt = new Date().toISOString();
+  currentModel.datasetStats.totalSamples =
+    (currentModel.datasetStats.totalSamples || 0) + newRecords.length;
+
+  fs.writeFileSync(MODEL_PATH, JSON.stringify(currentModel, null, 2), 'utf8');
+  cachedModel = currentModel;
 
   return {
     addedRecords: newRecords.length,

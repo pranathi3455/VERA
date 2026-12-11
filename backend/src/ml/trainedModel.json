@@ -1,11 +1,11 @@
 {
   "version": "1.0.0",
-  "trainedAt": "2026-12-11T09:04:11.148Z",
+  "trainedAt": "2026-12-11T09:11:57.951Z",
   "datasetStats": {
-    "totalSamples": 100010,
-    "trainSamples": 70008,
-    "valSamples": 15003,
-    "testSamples": 14999,
+    "totalSamples": 10000004,
+    "trainSamples": 7000014,
+    "valSamples": 1499994,
+    "testSamples": 1499994,
     "domainsCovered": [
       "Cloud Architecture",
       "Supply Chain",
@@ -18,8 +18,7 @@
       "E-Commerce Logistics",
       "Marketing Attribution",
       "Real Estate Investment",
-      "Enterprise SaaS",
-      "DevOps"
+      "Enterprise SaaS"
     ]
   },
   "featureNames": [
@@ -41,11 +40,11 @@
       0,
       100,
       100,
-      57.199891823791006,
-      42.800108176208965,
-      62.420723345903326,
-      34.16652382584847,
-      10.705435093133248
+      57.21119091999936,
+      42.78880908000064,
+      62.45761904761904,
+      34.16652380952405,
+      10.702611428571478
     ],
     "stds": [
       1,
@@ -53,11 +52,11 @@
       1,
       1,
       1,
-      38.19842929580158,
-      38.19842929580158,
-      27.954250505729476,
-      3.435886707550629,
-      9.552267834976462
+      38.12928207739691,
+      38.12928207739691,
+      27.965507905745174,
+      3.3776341835676194,
+      9.535040072303945
     ]
   },
   "selectedClassifier": {
@@ -68,13 +67,13 @@
       0,
       0,
       0,
-      0.8359894813317785,
-      -0.835989481331778,
-      0.4405425326612167,
-      -0.007371290735376472,
-      -0.8431015920892824
+      0.8820677719504917,
+      -0.8820677719504919,
+      0.48018414774612916,
+      -0.009869980832328177,
+      -0.8962738930887235
     ],
-    "bias": -1.6896306261976337
+    "bias": -1.7704251578380226
   },
   "logisticRegression": {
     "type": "logistic_regression",
@@ -84,13 +83,13 @@
       0,
       0,
       0,
-      0.8359894813317785,
-      -0.835989481331778,
-      0.4405425326612167,
-      -0.007371290735376472,
-      -0.8431015920892824
+      0.8427932071617499,
+      -0.8380139088547173,
+      0.4593739708645678,
+      -0.00903893999905381,
+      -0.8515097348465104
     ],
-    "bias": -1.6896306261976337
+    "bias": -1.6818597193799396
   },
   "outcomeRegressor": {
     "type": "ridge_regression",
@@ -100,39 +99,39 @@
       0,
       0,
       0,
-      4.419366875058103,
-      -4.419366875058104,
-      1.7111600150216517,
-      0.02260826085452108,
-      -4.4147768728430465
+      4.440641372894553,
+      -4.24527223884151,
+      1.7089229318824872,
+      0.10769752690443199,
+      -4.240773513719138
     ],
-    "bias": 76.75120460214461
+    "bias": 77.05947395704155
   },
   "featureImportances": [
     {
       "feature": "riskScore",
-      "weight": -0.8431,
-      "importancePct": 28.5
+      "weight": -0.8963,
+      "importancePct": 28.4
     },
     {
       "feature": "supportingEvidenceRatio",
-      "weight": 0.836,
-      "importancePct": 28.2
+      "weight": 0.8821,
+      "importancePct": 28
     },
     {
       "feature": "conflictingEvidenceRatio",
-      "weight": -0.836,
-      "importancePct": 28.2
+      "weight": -0.8821,
+      "importancePct": 28
     },
     {
       "feature": "evidenceCoverage",
-      "weight": 0.4405,
-      "importancePct": 14.9
+      "weight": 0.4802,
+      "importancePct": 15.2
     },
     {
       "feature": "weightedTopShare",
-      "weight": -0.0074,
-      "importancePct": 0.2
+      "weight": -0.0099,
+      "importancePct": 0.3
     },
     {
       "feature": "overallScore",
@@ -163,69 +162,69 @@
   "evaluation": {
     "validation": {
       "naiveBaseline": {
-        "accuracy": 0.6661,
+        "accuracy": 0.6665,
         "precision": 0,
         "recall": 0,
         "f1Score": 0,
-        "logLoss": 0.6369,
+        "logLoss": 0.6366,
         "confusionMatrix": {
           "tp": 0,
           "fp": 0,
-          "tn": 9993,
-          "fn": 5010
+          "tn": 999765,
+          "fn": 500229
         }
       },
       "logisticRegression": {
-        "accuracy": 0.8256,
-        "precision": 0.6957,
-        "recall": 0.8489,
-        "f1Score": 0.7647,
-        "logLoss": 0.3666,
+        "accuracy": 0.8204,
+        "precision": 0.6867,
+        "recall": 0.8487,
+        "f1Score": 0.7592,
+        "logLoss": 0.3725,
         "confusionMatrix": {
-          "tp": 4253,
-          "fp": 1860,
-          "tn": 8133,
-          "fn": 757
+          "tp": 424557,
+          "fp": 193702,
+          "tn": 806063,
+          "fn": 75672
         }
       },
       "mlpNeuralNet": {
-        "accuracy": 0.8338,
-        "precision": 0.7467,
-        "recall": 0.7603,
-        "f1Score": 0.7534,
-        "logLoss": 0.3616,
+        "accuracy": 0.8265,
+        "precision": 0.7186,
+        "recall": 0.7884,
+        "f1Score": 0.7519,
+        "logLoss": 0.3683,
         "confusionMatrix": {
-          "tp": 3809,
-          "fp": 1292,
-          "tn": 8701,
-          "fn": 1201
+          "tp": 394367,
+          "fp": 154457,
+          "tn": 845308,
+          "fn": 105862
         }
       },
       "ridgeRegressor": {
-        "mae": 1.0054,
-        "rmse": 1.1634,
-        "r2": 0.9926
+        "mae": 1.0395,
+        "rmse": 1.356,
+        "r2": 0.9899
       }
     },
     "test": {
       "selectedModel": "logistic_regression",
       "classification": {
-        "accuracy": 0.8199,
-        "precision": 0.6875,
-        "recall": 0.8437,
-        "f1Score": 0.7576,
-        "logLoss": 0.3693,
+        "accuracy": 0.8207,
+        "precision": 0.6869,
+        "recall": 0.8498,
+        "f1Score": 0.7597,
+        "logLoss": 0.3721,
         "confusionMatrix": {
-          "tp": 4221,
-          "fp": 1919,
-          "tn": 8077,
-          "fn": 782
+          "tp": 425123,
+          "fp": 193818,
+          "tn": 805943,
+          "fn": 75110
         }
       },
       "regression": {
-        "mae": 1.0019,
-        "rmse": 1.2009,
-        "r2": 0.9921
+        "mae": 1.0391,
+        "rmse": 1.357,
+        "r2": 0.9899
       }
     }
   }

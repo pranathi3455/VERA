@@ -170,13 +170,15 @@ function createRng(seed = 42) {
  *
  * @param {number} numScenarios - Number of multi-alternative decision scenarios to generate
  * @param {number} seed - Random seed for reproducibility
+ * @param {number} startIndex - Starting scenario index (for chunked/streaming generation)
  * @returns {Array<Object>} Labeled training records
  */
-export function generateTrainingDataset(numScenarios = 1000, seed = 2026) {
-  const rng = createRng(seed);
+export function generateTrainingDataset(numScenarios = 1000, seed = 2026, startIndex = 0) {
+  const rng = createRng(seed + startIndex * 7919);
   const records = [];
 
-  for (let s = 0; s < numScenarios; s++) {
+  for (let offset = 0; offset < numScenarios; offset++) {
+    const s = startIndex + offset;
     const template = DOMAIN_TEMPLATES[s % DOMAIN_TEMPLATES.length];
     const criteria = template.criteria.map((c, idx) => ({
       id: `c-${s}-${idx}`,

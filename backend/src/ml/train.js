@@ -6,7 +6,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { runTrainingPipeline } from './mlTrainer.js';
+import { runStreamingTrainingPipeline } from './mlTrainer.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -16,7 +16,7 @@ console.log('====================================================');
 console.log('   VERA MACHINE LEARNING TRAINING PIPELINE');
 console.log('====================================================\n');
 
-const artifact = runTrainingPipeline({ numScenarios: 33334 });
+const artifact = runStreamingTrainingPipeline({ totalScenarios: 3333334 });
 
 fs.writeFileSync(OUTPUT_PATH, JSON.stringify(artifact, null, 2), 'utf8');
 
